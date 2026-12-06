@@ -1,0 +1,3101 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>តេស្តវាស់ស្ទង់សមត្ថភាព ជីវវិទ្យា ថ្នាក់ទី១២</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kantumruy-pro@5.1.1/400.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kantumruy-pro@5.1.1/600.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kantumruy-pro@5.1.1/700.css" />
+  <style>
+    body {
+      font-family: 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Siemreap', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      line-height: 1.7;
+    }
+    .option-card {
+      transition: all 0.18s ease;
+    }
+    .option-card:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    body.exam-locked {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+    @media print {
+      body.exam-locked, body.results-locked #reviewSectionCard {
+        display: none !important;
+      }
+    }
+    #examWatermark {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      overflow: hidden;
+      opacity: 0.055;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4rem;
+      align-items: center;
+      justify-items: center;
+      transform: rotate(-22deg) scale(1.25);
+    }
+    #examWatermark.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-emerald-100 selection:text-emerald-900">
+  <!-- Dynamic Exam Watermark Layer -->
+  <div id="examWatermark" class="hidden" aria-hidden="true"></div>
+
+  <!-- Security Toast Notification -->
+  <div id="securityToast" class="hidden fixed top-20 right-4 z-50 max-w-xs bg-rose-700 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-xs sm:text-sm font-semibold fade-in">
+    <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i>
+    <span id="securityToastText"></span>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left focus:outline-none group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+          <i data-lucide="dna" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="font-bold text-sm sm:text-base text-slate-900 leading-tight">តេស្តជីវវិទ្យា ថ្នាក់ទី១២</div>
+          <div class="text-xs text-slate-500 hidden sm:block">ជំពូក៣ (តម្រូវប្រសាទ) • ជំពូក៥ (ADN)</div>
+        </div>
+      </button>
+
+      <div id="headerQuizMeta" class="hidden items-center gap-2 sm:gap-3">
+        <div id="securityBadge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span id="securityBadgeText">សុវត្ថិភាព 0/3</span>
+        </div>
+        <div id="timerBadge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold tabular-nums">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+          <span id="timerText">00:00</span>
+        </div>
+        <button id="toggleNavDrawerBtn" type="button" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-50">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>បញ្ជី</span>
+        </button>
+        <button id="exitQuizBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs sm:text-sm font-medium transition-colors">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">ចាកចេញ</span>
+        </button>
+      </div>
+
+      <div id="headerHomeBadge" class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+          <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+          <span>៧០ សំណួរពហុជ្រើសរើស</span>
+        </span>
+        <button id="openSheetSyncBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold shadow-2xs transition-colors">
+          <span id="sheetStatusDot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+          <i data-lucide="sheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>ភ្ជាប់ Google Sheet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== VIEW 1: SETUP / HOME ==================== -->
+    <section id="viewHome" class="fade-in space-y-6">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-700 via-teal-700 to-cyan-800 text-white p-6 sm:p-8 shadow-md">
+        <div class="relative z-10 max-w-2xl">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-emerald-50 text-xs font-medium mb-3">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>កម្មវិធីវាស់ស្ទង់សមត្ថភាពសិស្ស ថ្នាក់ទី១២ វិទ្យាសាស្ត្រ</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold leading-snug mb-2">
+            តេស្តពហុជ្រើសរើស ជីវវិទ្យាថ្នាក់ទី១២
+          </h1>
+          <p class="text-emerald-50/90 text-sm sm:text-base leading-relaxed">
+            វាស់ស្ទង់ការយល់ដឹងលើមេរៀន <strong>តម្រូវប្រសាទ</strong> (ជំពូក៣ មេរៀនទី១) និង <strong>ADN ជាទម្រព័ត៌មានសេនេទិច</strong> (ជំពូក៥ មេរៀនទី១) ភ្ជាប់ជាមួយការវិភាគពិន្ទុ និងការពន្យល់ចម្លើយលម្អិត។
+          </p>
+        </div>
+        <!-- Decorative SVG -->
+        <svg class="hidden md:block absolute right-6 top-1/2 -translate-y-1/2 w-44 h-44 text-white/10 pointer-events-none" viewBox="0 0 120 120" fill="none">
+          <path d="M35 15 C75 30, 45 55, 85 70 C45 85, 75 100, 35 110" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+          <path d="M85 15 C45 30, 75 55, 35 70 C75 85, 45 100, 85 110" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+          <line x1="45" y1="27" x2="75" y2="27" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="48" y1="45" x2="72" y2="45" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="48" y1="75" x2="72" y2="75" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="45" y1="93" x2="75" y2="93" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <!-- Configuration Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left: Setup Form -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-5 h-5 text-emerald-600"></i>
+              <span>កំណត់ការធ្វើតេស្ត</span>
+            </h2>
+          </div>
+
+          <!-- Student Info -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="studentNameInput" id="studentNameLabel" class="block text-xs font-semibold text-slate-600 mb-1.5">ឈ្មោះសិស្ស (ស្រេចចិត្ត)</label>
+              <input id="studentNameInput" type="text" placeholder="ឧ. សុខ ដារ៉ា" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-colors" />
+            </div>
+            <div>
+              <label for="studentClassInput" id="studentClassLabel" class="block text-xs font-semibold text-slate-600 mb-1.5">ថ្នាក់ (ស្រេចចិត្ត)</label>
+              <input id="studentClassInput" type="text" placeholder="ឧ. ១២ក" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-colors" />
+            </div>
+          </div>
+
+          <!-- Topic Selection -->
+          <div>
+            <div class="text-xs font-semibold text-slate-600 mb-2">ជ្រើសរើសមេរៀន</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="topicSelector">
+              <button type="button" data-topic="all" class="topic-btn text-left p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 transition-all">
+                <div class="flex items-center justify-between mb-1">
+                  <i data-lucide="layers" class="w-4 h-4 text-emerald-700"></i>
+                  <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">៧០ សំណួរ</span>
+                </div>
+                <div class="font-bold text-sm text-slate-900">ទាំងពីរមេរៀន</div>
+                <div class="text-xs text-slate-500 mt-0.5">តម្រូវប្រសាទ + ADN</div>
+              </button>
+
+              <button type="button" data-topic="nervous" class="topic-btn text-left p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition-all">
+                <div class="flex items-center justify-between mb-1">
+                  <i data-lucide="brain" class="w-4 h-4 text-indigo-600"></i>
+                  <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">៤០ សំណួរ</span>
+                </div>
+                <div class="font-bold text-sm text-slate-900">ជំពូក៣ មេរៀនទី១</div>
+                <div class="text-xs text-slate-500 mt-0.5">តម្រូវប្រសាទ</div>
+              </button>
+
+              <button type="button" data-topic="dna" class="topic-btn text-left p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition-all">
+                <div class="flex items-center justify-between mb-1">
+                  <i data-lucide="dna" class="w-4 h-4 text-teal-600"></i>
+                  <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">៣០ សំណួរ</span>
+                </div>
+                <div class="font-bold text-sm text-slate-900">ជំពូក៥ មេរៀនទី១</div>
+                <div class="text-xs text-slate-500 mt-0.5">ADN ជាទម្រព័ត៌មានសេនេទិច</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mode & Count -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <div class="text-xs font-semibold text-slate-600 mb-2">របៀបធ្វើតេស្ត</div>
+              <div class="grid grid-cols-2 gap-2.5" id="modeSelector">
+                <button type="button" data-mode="practice" class="mode-btn p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 text-left transition-all">
+                  <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="lightbulb" class="w-4 h-4 text-emerald-600"></i>
+                    <span>ហ្វឹកហាត់</span>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-1">បង្ហាញចម្លើយ និងពន្យល់ភ្លាមៗ</div>
+                </button>
+                <button type="button" data-mode="exam" class="mode-btn p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition-all">
+                  <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="timer" class="w-4 h-4 text-amber-600"></i>
+                    <span>ប្រឡង</span>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-1">កំណត់ម៉ោង ៦០ នាទី ដាក់ពិន្ទុចុងក្រោយ</div>
+                </button>
+              </div>
+              <div id="examDurationBox" class="mt-3 hidden">
+                <div class="text-xs font-semibold text-slate-600 mb-1.5">រយៈពេលប្រឡង</div>
+                <div class="grid grid-cols-3 gap-2" id="durationSelector">
+                  <button type="button" data-minutes="30" class="duration-btn py-1.5 px-2 rounded-lg border-2 border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-slate-300 transition-all">៣០ នាទី</button>
+                  <button type="button" data-minutes="45" class="duration-btn py-1.5 px-2 rounded-lg border-2 border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-slate-300 transition-all">៤៥ នាទី</button>
+                  <button type="button" data-minutes="60" class="duration-btn py-1.5 px-2 rounded-lg border-2 border-emerald-600 bg-emerald-50/70 text-xs font-bold text-emerald-800 transition-all">៦០ នាទី</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-semibold text-slate-600 mb-2">ចំនួនសំណួរ</div>
+              <div class="grid grid-cols-3 gap-2" id="countSelector">
+                <button type="button" data-count="30" class="count-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-sm font-bold text-slate-700 hover:border-slate-300 transition-all">៣០</button>
+                <button type="button" data-count="60" class="count-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-sm font-bold text-slate-700 hover:border-slate-300 transition-all">៦០</button>
+                <button type="button" data-count="all" class="count-btn py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 text-sm font-bold text-emerald-800 transition-all">ទាំងអស់</button>
+              </div>
+              <label class="mt-3 flex items-center gap-2.5 cursor-pointer select-none">
+                <input id="shuffleToggle" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+                <span class="text-xs sm:text-sm text-slate-600">ឆ្លាស់លំដាប់សំណួរ និងជម្រើសចម្លើយ</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Exam Security Info Panel (visible in Exam Mode) -->
+          <div id="examSecurityPanel" class="hidden p-4 rounded-xl bg-amber-50/80 border border-amber-200 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-bold text-amber-900 flex items-center gap-1.5">
+                <i data-lucide="shield-check" class="w-4 h-4 text-amber-700"></i>
+                <span>ប្រព័ន្ធសុវត្ថិភាពប្រឡង (ការពារការចម្លងគ្នា)</span>
+              </div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">បើកដំណើរការ</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-amber-900/90">
+              <div class="flex items-center gap-1.5"><i data-lucide="shuffle" class="w-3.5 h-3.5 shrink-0 text-amber-700"></i> ឆ្លាស់សំណួរ & ចម្លើយផ្សេងគ្នារាល់សិស្ស</div>
+              <div class="flex items-center gap-1.5"><i data-lucide="eye-off" class="w-3.5 h-3.5 shrink-0 text-amber-700"></i> ចាប់ការប្តូរផ្ទាំង (បំពាន ៣ដង បញ្ចប់ស្វ័យប្រវត្តិ)</div>
+              <div class="flex items-center gap-1.5"><i data-lucide="ban" class="w-3.5 h-3.5 shrink-0 text-amber-700"></i> ហាមចម្លងអត្ថបទ ចុចស្តាំ និងព្រីន</div>
+              <div class="flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5 shrink-0 text-amber-700"></i> លាក់ចម្លើយត្រឹមត្រូវដោយលេខកូដគ្រូ</div>
+            </div>
+            <div class="pt-2 border-t border-amber-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label for="teacherPinInput" class="text-xs font-semibold text-amber-900">លេខកូដគ្រូសម្រាប់ដោះសោចម្លើយក្រោយប្រឡង (លំនាំដើម 1234)៖</label>
+              <input id="teacherPinInput" type="password" value="1234" maxlength="10" placeholder="ឧ. 1234" class="w-full sm:w-32 px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-slate-800 tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+            </div>
+          </div>
+
+          <!-- Inline Validation Error -->
+          <div id="setupErrorMsg" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+            <span id="setupErrorText"></span>
+          </div>
+
+          <!-- Start Button -->
+          <div class="pt-1">
+            <button id="startQuizBtn" type="button" class="w-full py-3.5 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-base shadow-sm flex items-center justify-center gap-2 transition-all">
+              <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+              <span>ចាប់ផ្តើមធ្វើតេស្តឥឡូវនេះ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: History & Quick Info -->
+        <div class="space-y-5">
+          <!-- Grading Scale Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
+              <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+              <span>កម្រិតវាយតម្លៃសមត្ថភាព</span>
+            </h3>
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-emerald-50 text-emerald-800">
+                <span class="font-bold">និទ្ទេស A (ល្អប្រសើរ)</span>
+                <span class="font-semibold">៨៥% – ១០០%</span>
+              </div>
+              <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-teal-50 text-teal-800">
+                <span class="font-bold">និទ្ទេស B (ល្អណាស់)</span>
+                <span class="font-semibold">៧៥% – ៨៤%</span>
+              </div>
+              <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-sky-50 text-sky-800">
+                <span class="font-bold">និទ្ទេស C (ល្អ)</span>
+                <span class="font-semibold">៦៥% – ៧៤%</span>
+              </div>
+              <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-amber-50 text-amber-800">
+                <span class="font-bold">និទ្ទេស D (មធ្យម)</span>
+                <span class="font-semibold">៥០% – ៦៤%</span>
+              </div>
+              <div class="flex items-center justify-between py-1 px-2.5 rounded-lg bg-rose-50 text-rose-800">
+                <span class="font-bold">និទ្ទេស E/F (ត្រូវពង្រឹងបន្ថែម)</span>
+                <span class="font-semibold">ក្រោម ៥០%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent History Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-slate-500"></i>
+                <span>ប្រវត្តិលទ្ធផលថ្មីៗ</span>
+              </h3>
+              <button id="clearHistoryBtn" type="button" class="hidden text-xs text-rose-600 hover:underline font-medium">លុបទាំងអស់</button>
+            </div>
+            <div id="historyList" class="space-y-2.5 text-xs text-slate-500">
+              <p class="py-4 text-center text-slate-400">មិនទាន់មានប្រវត្តិធ្វើតេស្តនៅឡើយទេ។</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ACTIVE QUIZ ==================== -->
+    <section id="viewQuiz" class="hidden fade-in">
+      <!-- Progress Bar -->
+      <div class="mb-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm mb-2">
+          <div class="font-bold text-slate-800">
+            សំណួរទី <span id="qIndexLabel" class="text-emerald-700">1</span> នៃ <span id="qTotalLabel">20</span>
+          </div>
+          <div class="flex items-center gap-3 text-slate-500">
+            <span>បានឆ្លើយ៖ <strong id="answeredCountLabel" class="text-slate-800">0</strong></span>
+            <span>•</span>
+            <span id="quizModePill" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-xs">របៀបហ្វឹកហាត់</span>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="quizProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full transition-all duration-300" style="width: 5%"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Main Question Area -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+            <!-- Badges & Flag -->
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="qLessonBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700">
+                  ជំពូក៣ • តម្រូវប្រសាទ
+                </span>
+                <span id="qSubtopicBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600">
+                  ណឺរ៉ូន
+                </span>
+              </div>
+              <button id="flagQuestionBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 transition-colors" title="ដាក់សញ្ញាសម្គាល់ដើម្បីពិនិត្យឡើងវិញ">
+                <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                <span>សម្គាល់</span>
+              </button>
+            </div>
+
+            <!-- Question Text -->
+            <h2 id="qText" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-5">
+              <!-- Dynamic question text -->
+            </h2>
+
+            <!-- Options List -->
+            <div id="optionsContainer" class="space-y-3">
+              <!-- Dynamic options -->
+            </div>
+
+            <!-- Instant Explanation Box (Practice Mode) -->
+            <div id="practiceExplanation" class="hidden mt-5 p-4 rounded-xl border text-sm leading-relaxed">
+              <div id="practiceFeedbackTitle" class="font-bold flex items-center gap-2 mb-1"></div>
+              <p id="practiceExplanationText" class="text-slate-700"></p>
+            </div>
+          </div>
+
+          <!-- Navigation Buttons -->
+          <div class="flex items-center justify-between gap-3">
+            <button id="prevBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              <span>មុន</span>
+            </button>
+
+            <div class="flex items-center gap-2.5">
+              <button id="nextBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition-colors">
+                <span>បន្ទាប់</span>
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+              <button id="submitQuizBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>បញ្ចប់តេស្ត</span>
+              </button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 text-center hidden sm:block">
+            គន្លឹះ៖ អ្នកអាចចុចលេខ 1–4 ដើម្បីជ្រើសរើសចម្លើយ និងព្រួញឆ្វេង/ស្តាំ ដើម្បីប្តូរសំណួរ។
+          </p>
+        </div>
+
+        <!-- Desktop Question Navigator Sidebar -->
+        <aside class="hidden lg:block lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sticky top-24">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="layout-grid" class="w-4 h-4 text-emerald-600"></i>
+              <span>បញ្ជីសំណួរ</span>
+            </h3>
+            <span id="flaggedCountSidebar" class="text-xs text-amber-600 font-medium"></span>
+          </div>
+          <div id="navigatorGridDesktop" class="grid grid-cols-5 gap-2 max-h-72 overflow-y-auto pr-1">
+            <!-- Dynamic question buttons -->
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs text-slate-500">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span> បានឆ្លើយ</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-300 inline-block"></span> មិនទាន់ឆ្លើយ</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded ring-2 ring-amber-400 bg-amber-50 inline-block"></span> បានសម្គាល់</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded ring-2 ring-slate-900 bg-white inline-block"></span> កំពុងមើល</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: RESULTS & ANALYTICS ==================== -->
+    <section id="viewResults" class="hidden fade-in space-y-6">
+      <!-- Summary Banner -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+          <div class="text-center md:text-left space-y-2">
+            <div id="resultStudentLine" class="text-xs font-semibold text-slate-500 uppercase tracking-wide"></div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">លទ្ធផលវាស់ស្ទង់សមត្ថភាព</h2>
+            <p id="resultMessage" class="text-sm sm:text-base text-slate-600 max-w-xl"></p>
+            <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-2">
+              <span id="resultGradeBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-bold"></span>
+              <span id="resultTimeBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+                <span id="resultTimeText">00:00</span>
+              </span>
+              <span id="resultExamCodeBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs sm:text-sm font-bold">
+                <i data-lucide="fingerprint" class="w-4 h-4"></i>
+                <span id="resultExamCodeText"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-5 shrink-0">
+            <div class="text-center px-5 py-4 rounded-2xl bg-slate-50 border border-slate-200 min-w-[130px]">
+              <div class="text-xs font-semibold text-slate-500 mb-1">ពិន្ទុសរុប</div>
+              <div class="text-3xl sm:text-4xl font-extrabold text-emerald-700 tabular-nums">
+                <span id="resultScoreNum">0</span><span class="text-lg text-slate-400 font-semibold">/<span id="resultTotalNum">0</span></span>
+              </div>
+              <div id="resultPercentText" class="text-sm font-bold text-slate-700 mt-1">0%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exam Integrity Report (Exam Mode only) -->
+        <div id="integrityReportBox" class="hidden mt-5 p-4 rounded-xl border text-xs sm:text-sm space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="integrityStatusTitle" class="font-bold flex items-center gap-2"></div>
+            <span id="integrityStrikePill" class="px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+          </div>
+          <div id="integrityLogList" class="text-xs text-slate-600 space-y-1"></div>
+        </div>
+
+        <!-- Google Sheet Auto-Sync Status Banner -->
+        <div id="sheetSubmitStatus" class="hidden mt-4 p-3.5 rounded-xl border text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
+          <div id="sheetSubmitStatusText" class="font-semibold flex items-center gap-2"></div>
+          <button id="retrySheetSyncBtn" type="button" class="hidden px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">ផ្ញើម្តងទៀត</button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap items-center gap-3">
+          <button id="retakeQuizBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>ធ្វើតេស្តម្តងទៀត</span>
+          </button>
+          <button id="retryWrongBtn" type="button" class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm transition-colors">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>ហ្វឹកហាត់តែសំណួរខុស (<span id="wrongCountBtnNum">0</span>)</span>
+          </button>
+          <button id="backHomeBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            <span>ត្រឡប់ទៅទំព័រដើម</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Analytics Grid: Chart + Subtopic Mastery -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-4">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-600"></i>
+            <span>សង្ខេបចម្លើយ</span>
+          </h3>
+          <div class="relative h-56 w-full">
+            <canvas id="resultsChart"></canvas>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-4 text-center text-xs">
+            <div class="p-2 rounded-xl bg-emerald-50 text-emerald-800">
+              <div class="font-bold text-base" id="statCorrect">0</div>
+              <div>ត្រឹមត្រូវ</div>
+            </div>
+            <div class="p-2 rounded-xl bg-rose-50 text-rose-800">
+              <div class="font-bold text-base" id="statWrong">0</div>
+              <div>ឆ្លើយខុស</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-100 text-slate-700">
+              <div class="font-bold text-base" id="statSkipped">0</div>
+              <div>មិនបានឆ្លើយ</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-4">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+            <span>ការវិភាគសមត្ថភាពតាមផ្នែកមេរៀន</span>
+          </h3>
+          <div id="subtopicBreakdown" class="space-y-3.5">
+            <!-- Dynamic subtopic bars -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Question Review -->
+      <div id="reviewSectionCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="clipboard-list" class="w-5 h-5 text-emerald-600"></i>
+            <span>ពិនិត្យចម្លើយ និងការពន្យល់លម្អិត</span>
+          </h3>
+          <div class="flex flex-wrap gap-1.5" id="reviewFilterBar">
+            <button type="button" data-filter="all" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">ទាំងអស់</button>
+            <button type="button" data-filter="wrong" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">ឆ្លើយខុស</button>
+            <button type="button" data-filter="correct" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">ត្រឹមត្រូវ</button>
+            <button type="button" data-filter="flagged" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">បានសម្គាល់</button>
+          </div>
+        </div>
+
+        <!-- Teacher PIN Lock Overlay (prevents students sharing answers after Exam Mode) -->
+        <div id="reviewLockedOverlay" class="hidden py-10 px-4 text-center bg-slate-50 rounded-xl border-2 border-dashed border-slate-200 space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+            <i data-lucide="lock" class="w-6 h-6"></i>
+          </div>
+          <div class="max-w-md mx-auto space-y-1">
+            <h4 class="font-bold text-slate-900 text-base">ចម្លើយត្រឹមត្រូវត្រូវបានចាក់សោការពារ</h4>
+            <p class="text-xs sm:text-sm text-slate-500">ដើម្បីការពារការចែករំលែកចម្លើយឱ្យសិស្សផ្សេង សូមគ្រូបង្រៀនបញ្ចូលលេខកូដគ្រូដើម្បីដោះសោមើលចម្លើយ និងការពន្យល់លម្អិត។</p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-2 max-w-xs mx-auto">
+            <input id="unlockPinInput" type="password" placeholder="បញ្ចូលលេខកូដគ្រូ" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-center font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            <button id="unlockReviewBtn" type="button" class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors">ដោះសោ</button>
+          </div>
+          <p id="unlockPinError" class="hidden text-xs font-semibold text-rose-600">លេខកូដគ្រូមិនត្រឹមត្រូវទេ សូមព្យាយាមម្តងទៀត!</p>
+        </div>
+
+        <div id="reviewList" class="space-y-4">
+          <!-- Dynamic review cards -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Question Navigator Drawer -->
+  <div id="mobileNavModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900">បញ្ជីសំណួរ</h3>
+        <button id="closeMobileNavBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="navigatorGridMobile" class="grid grid-cols-5 gap-2 max-h-72 overflow-y-auto">
+        <!-- Dynamic buttons -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Confirmation Modal (Sandbox-safe replacement for confirm()) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl space-y-4 fade-in">
+      <div class="flex items-start gap-3">
+        <div id="confirmIconBox" class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+          <i data-lucide="help-circle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirmTitle" class="font-bold text-slate-900 text-base">បញ្ជាក់សកម្មភាព</h3>
+          <p id="confirmBody" class="text-sm text-slate-600 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">បោះបង់</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">យល់ព្រម</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Security Violation Warning Modal -->
+  <div id="violationModal" class="hidden fixed inset-0 z-50 bg-rose-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl border-2 border-rose-300 space-y-4 fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+          <i data-lucide="shield-alert" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-rose-800 text-base">ព្រមានសុវត្ថិភាពប្រឡង!</h3>
+          <p id="violationModalBody" class="text-sm text-slate-700 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end pt-2">
+        <button id="violationAckBtn" type="button" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">យល់ព្រម និងបន្តប្រឡង</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Google Sheet Auto-Sync Modal -->
+  <div id="sheetSyncModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="sheet" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">ភ្ជាប់ Google Sheet តាមដានសិស្សស្វ័យប្រវត្តិ</h3>
+            <p class="text-xs text-slate-500">ផ្ញើពិន្ទុ និងស្ថានភាពសិស្ស «បានធ្វើ / មិនទាន់ធ្វើ» ចូល Google Sheet គ្រូ</p>
+          </div>
+        </div>
+        <button id="closeSheetSyncBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-xs sm:text-sm">
+        <!-- URL Config -->
+        <div class="space-y-2">
+          <label for="sheetUrlInput" class="block font-bold text-slate-800">តំណ Google Apps Script Web App URL (https://script.google.com/...)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            <button id="saveSheetUrlBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shrink-0">រក្សាទុក</button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div id="sheetConfigFeedback" class="text-xs font-semibold text-slate-500">ស្ថានភាព៖ មិនទាន់ភ្ជាប់ Google Sheet ទេ</div>
+            <div class="flex items-center gap-2">
+              <button id="testSheetBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">សាកល្បងផ្ញើទិន្នន័យ</button>
+              <button id="disconnectSheetBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold">ផ្តាច់ការភ្ជាប់</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Step Guide -->
+        <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+          <div class="font-bold text-emerald-900 flex items-center gap-1.5">
+            <i data-lucide="list-checks" class="w-4 h-4 text-emerald-700"></i>
+            <span>របៀបដំឡើងងាយៗក្នុង ៤ ជំហាន (ឥតគិតថ្លៃ)</span>
+          </div>
+          <ol class="list-decimal list-inside space-y-1.5 text-xs text-emerald-950/90 leading-relaxed">
+            <li>បង្កើត <strong>Google Sheet</strong> ថ្មីមួយ រួចចូលម៉ឺនុយ <strong>Extensions &gt; Apps Script</strong>។</li>
+            <li>លុបកូដចាស់ចោល ហើយចម្លងកូដខាងក្រោមទៅបិទភ្ជាប់ រួចចុច <strong>Save</strong>។</li>
+            <li>ចុច <strong>Deploy &gt; New deployment &gt; Web app</strong> ដោយជ្រើស <em>Execute as: Me</em> និង <em>Who has access: Anyone</em> រួចចុច <strong>Deploy</strong>។</li>
+            <li>ចម្លងតំណ <strong>Web app URL</strong> មកបិទភ្ជាប់ក្នុងប្រអប់ខាងលើ ហើយចុច <strong>រក្សាទុក</strong>។ (នៅក្នុងផ្ទាំង <strong>បញ្ជីឈ្មោះសិស្ស</strong> គ្រូគ្រាន់តែបិទភ្ជាប់ឈ្មោះសិស្ស វានឹងបង្ហាញ «✅ បានធ្វើ» ឬ «⏳ មិនទាន់ធ្វើ» ដោយស្វ័យប្រវត្តិ!)</li>
+          </ol>
+        </div>
+
+        <!-- Copyable Apps Script Code -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-800">កូដ Google Apps Script (Code.gs)</span>
+            <button id="copyAppsScriptBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span id="copyAppsScriptLabel">ចម្លងកូដ</span>
+            </button>
+          </div>
+          <pre id="appsScriptCodeBox" class="p-3.5 rounded-xl bg-slate-900 text-emerald-300 text-[11px] leading-relaxed overflow-x-auto max-h-52 font-mono"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="py-5 text-center text-xs text-slate-400 border-t border-slate-200/70 bg-white/60">
+    ផ្អែកលើឯកសារសំនួរ-ចម្លើយលម្អិត ជីវវិទ្យាថ្នាក់ទី១២ វិទ្យាសាស្ត្រ (ជំពូក៣ មេរៀនទី១ & ជំពូក៥ មេរៀនទី១)
+  </footer>
+
+  <script>
+    // ==================== QUESTION BANK (40 Questions from Uploaded PDFs) ====================
+    const KHMER_LETTERS = ['ក', 'ខ', 'គ', 'ឃ'];
+
+    const QUESTION_BANK = [
+      // ---------- CHAPTER 3, LESSON 1: តម្រូវប្រសាទ (20 Questions) ----------
+      {
+        id: 'n1',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឥតឆ្អឹងកង',
+        question: 'តើប្រូទីសចែកចេញជាប៉ុន្មានក្រុម? អ្វីខ្លះ?',
+        options: [
+          '២ក្រុម គឺ ប្រូទីសសត្វ និងប្រូទីសរុក្ខជាតិ',
+          '៣ក្រុម គឺ ប្រូទីសសត្វ ប្រូទីសរុក្ខជាតិ និងប្រូទីសផ្សិត',
+          '៣ក្រុម គឺ ប្រូទីសបាក់តេរី ប្រូទីសសត្វ និងប្រូទីសផ្សិត',
+          '៤ក្រុម គឺ ប្រូទីសសត្វ ប្រូទីសរុក្ខជាតិ ប្រូទីសផ្សិត និងវីរុស'
+        ],
+        correctIndex: 1,
+        explanation: 'ប្រូទីសជាសារពាង្គកាយឯកកោសិកា ឬពហុកោសិកាអឺការីយ៉ូត ដែលចែកចេញជា ៣ក្រុមគឺ ប្រូទីសសត្វ ប្រូទីសរុក្ខជាតិ និងប្រូទីសផ្សិត។'
+      },
+      {
+        id: 'n2',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឥតឆ្អឹងកង',
+        question: 'តើប្រព័ន្ធប្រសាទរបស់អ៊ុត (Hydra) មានលក្ខណៈដូចម្តេច?',
+        options: [
+          'មានខួរក្បាល កង់គ្លីយ៉ុង និងសរសៃប្រសាទចំហៀង',
+          'មានលក្ខណៈជាបណ្តាញសរសៃប្រសាទ និងគ្មានមជ្ឈមណ្ឌលប្រសាទទេ',
+          'មានខួរក្បាល សរសៃប្រសាទពោះមួយរឹង និងអង់តែន',
+          'គ្មានសរសៃប្រសាទទេ មានតែរោមញ័រសម្រាប់ផ្លាស់ទី'
+        ],
+        correctIndex: 1,
+        explanation: 'អ៊ុតមានប្រព័ន្ធប្រសាទសាមញ្ញជាបណ្តាញសរសៃប្រសាទ ដោយគ្មានមជ្ឈមណ្ឌលប្រសាទសម្រាប់សម្របសម្រួលអាំងភ្លុចប្រសាទទេ។ ពេលទទួលរំញោច អាំងភ្លុចប្រសាទសាយទៅពាសពេញសារពាង្គកាយ។'
+      },
+      {
+        id: 'n3',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឥតឆ្អឹងកង',
+        question: 'ចំពោះជន្លេន តើអ្វីជាសរីរាង្គវិញ្ញាណរបស់វា?',
+        options: [
+          'ពុក (អង់តែន) និងភ្នែក',
+          'ជីវ្ហាវិញ្ញាណ និងភ្នែក',
+          'ស្បែក',
+          'រោមញ័រ'
+        ],
+        correctIndex: 2,
+        explanation: 'ប្រព័ន្ធប្រសាទជន្លេនកើតឡើងពីខួរក្បាល កង់គ្លីយ៉ុង និងសរសៃប្រសាទចំហៀង ហើយមានស្បែកជាសរីរាង្គវិញ្ញាណ។ (ចំណែកកណ្តូបមានពុក/អង់តែន ភ្នែក និងជីវ្ហាវិញ្ញាណ)។'
+      },
+      {
+        id: 'n4',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឆ្អឹងកង',
+        question: 'តើសរីរាង្គដែលឆ្លើយតបទៅនឹងរំញោចហៅថាអ្វី?',
+        options: [
+          'ធួលវិញ្ញាណ',
+          'សរីរាង្គប្រតិកម្ម',
+          'មជ្ឈមណ្ឌលប្រសាទ',
+          'កង់គ្លីយ៉ុង'
+        ],
+        correctIndex: 1,
+        explanation: 'សរីរាង្គដែលឆ្លើយតបទៅនឹងរំញោច (ដូចជាសាច់ដុំ ឬក្រពេញ) ហៅថា សរីរាង្គប្រតិកម្ម។'
+      },
+      {
+        id: 'n5',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឆ្អឹងកង',
+        question: 'នៅក្នុងប្រព័ន្ធប្រសាទសត្វឆ្អឹងកង សរសៃប្រសាទចលករចែកចេញជា ៣ប្រព័ន្ធគឺអ្វីខ្លះ?',
+        options: [
+          'ខួរធំ ខួរតូច និងខួរកញ្ចឹងក',
+          'ដង់ឌ្រីត តួកោសិកា និងអាក់សូន',
+          'ប្រព័ន្ធប្រសាទឆន្ទៈ ប្រព័ន្ធប្រសាទអឆន្ទៈ និងប្រព័ន្ធណឺរ៉ូនអង់ដូគ្រីន',
+          'ណឺរ៉ូនឯកប៉ូល ណឺរ៉ូនទ្វេប៉ូល និងណឺរ៉ូនពហុប៉ូល'
+        ],
+        correctIndex: 2,
+        explanation: 'សរសៃប្រសាទចលករចែកជា ៣ប្រព័ន្ធគឺ ប្រព័ន្ធប្រសាទឆន្ទៈ (បញ្ជាសាច់ដុំជាប់ឆ្អឹង) ប្រព័ន្ធប្រសាទអឆន្ទៈ (ភ្ញោចក្រពេញ និងបញ្ជាសាច់ដុំសរីរាង្គ) និងប្រព័ន្ធណឺរ៉ូនអង់ដូគ្រីន (ភ្ញោចក្រពេញឱ្យផលិតអរម៉ូន)។'
+      },
+      {
+        id: 'n6',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឆ្អឹងកង',
+        question: 'តើប្រព័ន្ធប្រសាទមនុស្សមានមុខងារសំខាន់ ៣យ៉ាងអ្វីខ្លះ?',
+        options: [
+          'ទទួលព័ត៌មាន ឆ្លើយតបទៅនឹងព័ត៌មាន និងតំហែរក្សាលំនឹង',
+          'រំលាយអាហារ ដកដង្ហើម និងបញ្ចេញចោល',
+          'សំយោគប្រូតេអ៊ីន ដឹកនាំអុកស៊ីសែន និងផលិតអរម៉ូន',
+          'ការពារជំងឺ កន្ត្រាក់សាច់ដុំ និងបង្កើតកោសិកាថ្មី'
+        ],
+        correctIndex: 0,
+        explanation: 'ប្រព័ន្ធប្រសាទមនុស្សមានមុខងារ ៣យ៉ាងគឺ៖ ១) ទទួលព័ត៌មាន ២) ឆ្លើយតបទៅនឹងព័ត៌មាន និង ៣) តំហែរក្សាលំនឹង (ថេរលំនឹង)។'
+      },
+      {
+        id: 'n7',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'តើផ្នែកណាមួយនៃណឺរ៉ូនដែលមាននាទីទទួលព័ត៌មានពីខាងចុងអាក់សូននៃណឺរ៉ូនផ្សេងៗ ហើយបញ្ជូនទៅកាន់តួកោសិកា?',
+        options: [
+          'អាក់សូន',
+          'ដង់ឌ្រីត',
+          'ស្រោមមីយ៉េលីន',
+          'ណ្វៃយ៉ូ'
+        ],
+        correctIndex: 1,
+        explanation: 'ដង់ឌ្រីតជាសរសៃឆ្មារៗខ្លីៗដែលមានចំនួនច្រើន ហើយមាននាទីទទួលព័ត៌មានពីខាងចុងអាក់សូននៃណឺរ៉ូនផ្សេងៗ រួចបញ្ជូនទៅកាន់តួកោសិកា។'
+      },
+      {
+        id: 'n8',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'តើតួកោសិការបស់ណឺរ៉ូនមាននាទីសំខាន់អ្វី?',
+        options: [
+          'ដឹកនាំអាំងភ្លុចប្រសាទចេញទៅខាងចុងអាក់សូន',
+          'ជាមជ្ឈមណ្ឌលបង្កើតសកម្មភាពមេតាប៉ូលីត (សំយោគប្រូតេអ៊ីន ភ្លុយស៊ីត លីពីត គ្លីកូប្រូតេអ៊ីន)',
+          'បញ្ចេញសារធាតុគីមីឆ្លងកាត់ស៊ីណាប់ដោយផ្ទាល់',
+          'ការពារខួរក្បាលពីការប៉ះទង្គិច'
+        ],
+        correctIndex: 1,
+        explanation: 'តួកោសិកាផ្ទុកណ្វៃយ៉ូ និងធាតុកោសិកាច្រើន (មីតូកុងទ្រី ប្រដាប់កុលស៊ី សារធាតុនីស ណឺរ៉ូភីប៊ី) ដូច្នេះវាមាននាទីជាមជ្ឈមណ្ឌលបង្កើតសកម្មភាពមេតាប៉ូលីត។'
+      },
+      {
+        id: 'n9',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'ដោយផ្អែកលើភាពពន្លយស៊ីតូប្លាស តើណឺរ៉ូនដែលមានពន្លយពីរស្របគ្នាបែកចេញពីតួកោសិកា (មួយជាដង់ឌ្រីត និងមួយទៀតជាអាក់សូន) ហៅថាអ្វី?',
+        options: [
+          'ណឺរ៉ូនឯកប៉ូល',
+          'ណឺរ៉ូនទ្វេប៉ូល',
+          'ណឺរ៉ូនពហុប៉ូល',
+          'ណឺរ៉ូនអង់ដូគ្រីន'
+        ],
+        correctIndex: 1,
+        explanation: 'ណឺរ៉ូនទ្វេប៉ូលមានពន្លយពីរស្របគ្នាបែកចេញពីតួកោសិកា (មួយជាដង់ឌ្រីត និងមួយជាអាក់សូន) មាននាទីបញ្ជូនបន្តព័ត៌មានពីណឺរ៉ូនមួយទៅណឺរ៉ូនមួយទៀត។'
+      },
+      {
+        id: 'n10',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'តើណឺរ៉ូនប្រភេទណាជាណឺរ៉ូនពហុប៉ូល ហើយមាននាទីដឹកនាំព័ត៌មានពីមជ្ឈមណ្ឌលប្រសាទទៅកាន់សរីរាង្គប្រតិកម្ម (សាច់ដុំ ឬក្រពេញ)?',
+        options: [
+          'ណឺរ៉ូនវិញ្ញាណនាំ',
+          'ណឺរ៉ូនភ្ជាប់ (អន្តរណឺរ៉ូន)',
+          'ណឺរ៉ូនចលករ',
+          'ណឺរ៉ូនឯកប៉ូល'
+        ],
+        correctIndex: 2,
+        explanation: 'ណឺរ៉ូនចលករជាណឺរ៉ូនពហុប៉ូល ដែលមាននាទីដឹកនាំព័ត៌មានពីមជ្ឈមណ្ឌលប្រសាទទៅកាន់សរីរាង្គប្រតិកម្ម (សាច់ដុំ ឬក្រពេញ)។'
+      },
+      {
+        id: 'n11',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'តើដំណើរអាំងភ្លុចប្រសាទក្នុងណឺរ៉ូនមួយមានទិសដៅត្រឹមត្រូវយ៉ាងដូចម្តេច?',
+        options: [
+          'ចុងអាក់សូន → អាក់សូន → តួកោសិកា → ដង់ឌ្រីត',
+          'តួកោសិកា → ដង់ឌ្រីត → អាក់សូន → ចុងអាក់សូន',
+          'ដង់ឌ្រីត → តួកោសិកា → អាក់សូន → ចុងអាក់សូន',
+          'អាក់សូន → តួកោសិកា → ដង់ឌ្រីត → ស៊ីណាប់'
+        ],
+        correctIndex: 2,
+        explanation: 'អាំងភ្លុចប្រសាទនីមួយៗចាប់ផ្តើមចេញពីដង់ឌ្រីតមួយ ទៅកាន់តួកោសិការបស់ណឺរ៉ូន ហើយចុះតាមអាក់សូន រហូតដល់ចុងអាក់សូន។'
+      },
+      {
+        id: 'n12',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'តើអាំងភ្លុចប្រសាទឆ្លងកាត់ស៊ីណាប់ពីណឺរ៉ូនមួយទៅណឺរ៉ូនបន្ទាប់ដោយរបៀបណា?',
+        options: [
+          'ណឺរ៉ូនទាំងពីរប៉ះផ្ទាល់គ្នាហើយចម្លងចរន្តអគ្គិសនី',
+          'ថង់តូចៗនៅចុងអាក់សូនផ្ទុះបែកបញ្ចេញសារធាតុគីមី (ណឺរ៉ូនបញ្ជូនសារ) សាយឆ្លងកាត់ស៊ីណាប់',
+          'ទឹកខួរដឹកនាំអាំងភ្លុចប្រសាទឆ្លងកាត់ស៊ីណាប់',
+          'សរសៃឈាមដឹកនាំព័ត៌មានពីអាក់សូនទៅដង់ឌ្រីត'
+        ],
+        correctIndex: 1,
+        explanation: 'ពេលអាំងភ្លុចប្រសាទទៅដល់ចុងអាក់សូន ថង់តូចៗផ្ទុះបែកបញ្ចេញសារធាតុគីមី (ណឺរ៉ូនបញ្ជូនសារ) សាយឆ្លងកាត់ស៊ីណាប់ រួចបង្កើតអាំងភ្លុចប្រសាទថ្មីក្នុងដង់ឌ្រីតនៃណឺរ៉ូនបន្ទាប់។'
+      },
+      {
+        id: 'n13',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ខួរក្បាល និងខួរឆ្អឹងខ្នង',
+        question: 'តើបរិមណ្ឌលប្រសាទរួមមានសរសៃប្រសាទអ្វីខ្លះ?',
+        options: [
+          'សរសៃប្រសាទលលាដ៏ក្បាល ១០គូ និងសរសៃប្រសាទឆ្អឹងខ្នង ៣០គូ',
+          'សរសៃប្រសាទលលាដ៏ក្បាល ១២គូ និងសរសៃប្រសាទឆ្អឹងខ្នង ៣១គូ',
+          'សរសៃប្រសាទលលាដ៏ក្បាល ៣១គូ និងសរសៃប្រសាទឆ្អឹងខ្នង ១២គូ',
+          'ខួរក្បាល និងខួរឆ្អឹងខ្នង'
+        ],
+        correctIndex: 1,
+        explanation: 'បរិមណ្ឌលប្រសាទរួមមានសរសៃប្រសាទលលាដ៏ក្បាល ១២គូ (បែកចេញពីខួរក្បាល) និងសរសៃប្រសាទឆ្អឹងខ្នង ៣១គូ (បែកចេញពីខួរឆ្អឹងខ្នង)។'
+      },
+      {
+        id: 'n14',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ខួរក្បាល និងខួរឆ្អឹងខ្នង',
+        question: 'តើផ្នែកណានៃខួរក្បាលដែលកើតឡើងពីស្រទាប់ក្រៅជាសារធាតុស និងស្រទាប់ក្នុងជាសារធាតុប្រផេះ?',
+        options: [
+          'ខួរធំ',
+          'ខួរតូច',
+          'ខួរកញ្ចឹងក',
+          'សំបកខួរ'
+        ],
+        correctIndex: 2,
+        explanation: 'ខួរកញ្ចឹងក (និងខួរឆ្អឹងខ្នង) កើតឡើងពីស្រទាប់ក្រៅជាសារធាតុស និងស្រទាប់ក្នុងជាសារធាតុប្រផេះ។ ចំណែកខួរធំ និងខួរតូច មានស្រទាប់ក្រៅជាសារធាតុប្រផេះ និងក្នុងជាសារធាតុស។'
+      },
+      {
+        id: 'n15',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ខួរក្បាល និងខួរឆ្អឹងខ្នង',
+        question: 'តើខួរកញ្ចឹងកមាននាទីត្រួតពិនិត្យសកម្មភាពអ្វីខ្លះរបស់សារពាង្គកាយ?',
+        options: [
+          'សតិ បញ្ញា ប្រឌិតញាណ និងការពិចារណា',
+          'តុល្យភាពសារពាង្គកាយ និងចលនាឆន្ទៈទាំងអស់',
+          'ចលនាអឆន្ទៈគឺ ចង្វាក់ដង្ហើម និងការកន្ត្រាក់របស់បេះដូង',
+          'ការស្រេក ឃ្លាន និងការបញ្ចេញអរម៉ូនក្រពេញអ៊ីប៉ូភីស'
+        ],
+        correctIndex: 2,
+        explanation: 'ខួរកញ្ចឹងកមាននាទីត្រួតពិនិត្យចលនាអឆន្ទៈសំខាន់ៗរបស់សារពាង្គកាយគឺ ចង្វាក់ដង្ហើម និងការកន្ត្រាក់របស់បេះដូង។'
+      },
+      {
+        id: 'n16',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ខួរក្បាល និងខួរឆ្អឹងខ្នង',
+        question: 'តើផ្នែកណានៃខួរក្បាលស្ថិតនៅផ្នែកបាតខួរធំខាងក្រោមតាឡាមុស ហើយមាននាទីត្រួតពិនិត្យការស្រេក ឃ្លាន សីតុណ្ហភាព សម្ពាធឈាម និងភ្ញោចអរម៉ូនក្រពេញអ៊ីប៉ូភីស?',
+        options: [
+          'តាឡាមុស',
+          'អ៊ីប៉ូតាឡាមុស',
+          'ខួរតូច',
+          'ខួរកញ្ចឹងក'
+        ],
+        correctIndex: 1,
+        explanation: 'អ៊ីប៉ូតាឡាមុសស្ថិតនៅផ្នែកបាតនៃខួរធំខាងក្រោមតាឡាមុស មាននាទីត្រួតពិនិត្យការស្រេក ឃ្លាន សីតុណ្ហភាព តុល្យភាពលំនឹង សម្ពាធឈាម និងភ្ញោចការបញ្ចេញអរម៉ូនក្រពេញអ៊ីប៉ូភីស។'
+      },
+      {
+        id: 'n17',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ខួរក្បាល និងខួរឆ្អឹងខ្នង',
+        question: 'ប្រសិនបើយើងមានរបួសនៅលើអឌ្ឍគោលខួរខាងឆ្វេង តើវានឹងបណ្តាលឱ្យមានឥទ្ធិពលទៅលើចលនានៃសារពាង្គកាយផ្នែកណា?',
+        options: [
+          'សារពាង្គកាយចំហៀងខាងឆ្វេង',
+          'សារពាង្គកាយចំហៀងខាងស្តាំ',
+          'តែផ្នែកក្បាលប៉ុណ្ណោះ',
+          'មិនមានឥទ្ធិពលលើចលនាទេ'
+        ],
+        correctIndex: 1,
+        explanation: 'ទំនាក់ទំនងរវាងអឌ្ឍគោលខួរ និងចលនាសារពាង្គកាយមានលក្ខណៈផ្ទុយគ្នា។ អឌ្ឍគោលខួរឆ្វេងត្រួតពិនិត្យចលនាសារពាង្គកាយចំហៀងខាងស្តាំ។'
+      },
+      {
+        id: 'n18',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ខួរក្បាល និងខួរឆ្អឹងខ្នង',
+        question: 'សរសៃប្រសាទឆ្អឹងខ្នងមួយគូៗបែកខ្នែងមុនចូលខួរឆ្អឹងខ្នង។ តើខ្នែងវិញ្ញាណនាំចូលតាមផ្នែកណានៃសារធាតុប្រផេះរបស់ខួរឆ្អឹងខ្នង?',
+        options: [
+          'ផ្នែកពោះ',
+          'ផ្នែកខ្នង',
+          'ផ្នែកចំហៀងទាំងសងខាង',
+          'ផ្នែកកណ្តាល'
+        ],
+        correctIndex: 1,
+        explanation: 'ខ្នែងវិញ្ញាណនាំនៃសរសៃប្រសាទឆ្អឹងខ្នងចូលតាមផ្នែកខ្នងនៃសារធាតុប្រផេះរបស់ខួរឆ្អឹងខ្នង ចំណែកខ្នែងចលករផ្តើមចេញពីផ្នែកពោះនៃសារធាតុប្រផេះ។'
+      },
+      {
+        id: 'n19',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទស្វ័យប្រវត្តិ និងឥទ្ធិពលសារធាតុ',
+        question: 'តើសកម្មភាពណាមួយខាងក្រោមដែលទាក់ទងនឹងប្រព័ន្ធប្រសាទសាំប៉ាទិច?',
+        options: [
+          'បង្រួមកែវភ្នែក និងបន្ថយល្បឿនចង្វាក់បេះដូង',
+          'ពង្រីកកែវភ្នែក បង្កើនល្បឿនចង្វាក់បេះដូង និងពង្រីកទងសួត',
+          'បង្កើនការបញ្ចេញទឹកមាត់ និងបង្រួមប្លោកនោម',
+          'ភ្ញោចការបំលែងគ្លុយកូសជាគ្លីកូសែន និងបង្រួមទងសួត'
+        ],
+        correctIndex: 1,
+        explanation: 'ប្រព័ន្ធប្រសាទសាំប៉ាទិចធ្វើសកម្មភាពពេលមានភាពតានតឹង ឬអាសន្ន ដូចជា ពង្រីកកែវភ្នែក បង្កើនល្បឿនចង្វាក់បេះដូង ពង្រីកទងសួត បន្ថយការរំលាយអាហារ និងបំលែងគ្លីកូសែនជាគ្លុយកូស។'
+      },
+      {
+        id: 'n20',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទស្វ័យប្រវត្តិ និងឥទ្ធិពលសារធាតុ',
+        question: 'តើសារធាតុណាមួយដែលពន្យឺតសកម្មភាពមជ្ឈមណ្ឌលប្រសាទ ធ្វើឱ្យការពិចារណា និងសតិថយចុះ ហើយប្រើច្រើនហួសបំផ្លាញកោសិកាខួរក្បាល និងថ្លើម?',
+        options: [
+          'កាផេអ៊ីន',
+          'នីកូទីន',
+          'អាល់កុល',
+          'អេពីណេព្រីន'
+        ],
+        correctIndex: 2,
+        explanation: 'អាល់កុលពន្យឺតសកម្មភាពមជ្ឈមណ្ឌលប្រសាទ (ការវិនិច្ឆ័យ ការពិចារណា សតិ និងការប្រមូលអារម្មណ៍ថយចុះ) ហើយប្រើច្រើនហួសបំផ្លាញកោសិកាខួរក្បាល និងថ្លើម។'
+      },
+      {
+        id: 'n21',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឥតឆ្អឹងកង',
+        question: 'តើសត្វឥតឆ្អឹងកងទាំងអស់មានសមត្ថភាពឆ្លើយតបទៅនឹងរំញោចបានដែរឬទេ?',
+        options: [
+          'បាន សត្វឥតឆ្អឹងកងទាំងអស់មានសមត្ថភាពឆ្លើយតបទៅនឹងរំញោចបាន',
+          'មិនបានទេ មានតែសត្វឆ្អឹងកងប៉ុណ្ណោះដែលឆ្លើយតបនឹងរំញោច',
+          'បានតែចំពោះកណ្តូប និងជន្លេនប៉ុណ្ណោះ',
+          'មិនបានទេ ព្រោះវាគ្មានអឌ្ឍគោលខួរ'
+        ],
+        correctIndex: 0,
+        explanation: 'សត្វឥតឆ្អឹងកងទាំងអស់សុទ្ធតែមានសមត្ថភាពឆ្លើយតបទៅនឹងរំញោចបាន ទោះបីប្រព័ន្ធប្រសាទខ្លះមានលក្ខណៈសាមញ្ញក៏ដោយ។'
+      },
+      {
+        id: 'n22',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឥតឆ្អឹងកង',
+        question: 'ចំពោះប៉ារ៉ាមេស៊ី តើទំនាក់ទំនងប្រសាទសម្រាប់ត្រួតពិនិត្យចលនាស្ថិតនៅផ្នែកណា?',
+        options: [
+          'នៅក្នុងណ្វៃយ៉ូ',
+          'នៅផ្នែកគល់នៃរោមញ័រ',
+          'នៅលើអង់តែន',
+          'នៅតាមសរសៃប្រសាទពោះ'
+        ],
+        correctIndex: 1,
+        explanation: 'ចំពោះប៉ារ៉ាមេស៊ី ប្រព័ន្ធប្រសាទមានទំនាក់ទំនងស្ថិតនៅផ្នែកគល់នៃរោមញ័រ ដែលត្រួតពិនិត្យចលនារបស់រោមញ័រ ដើម្បីផ្លាស់ទីទៅរកអាហារ ឬគេចពីឧបសគ្គ។'
+      },
+      {
+        id: 'n23',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឥតឆ្អឹងកង',
+        question: 'តើកណ្តូបមានសរីរាង្គវិញ្ញាណអ្វីខ្លះសម្រាប់ឆ្លើយតបនឹងរំញោចផ្សេងៗ?',
+        options: [
+          'មានតែស្បែកមួយប៉ុណ្ណោះ',
+          'ពុក (អង់តែន) ភ្នែក និងជីវ្ហាវិញ្ញាណ',
+          'រោមញ័រ និងកោសិកាធួល',
+          'ត្រចៀក ច្រមុះ និងស្បែក'
+        ],
+        correctIndex: 1,
+        explanation: 'ប្រព័ន្ធប្រសាទកណ្តូបមានការវិវត្តខ្ពស់ជាងជន្លេន ដោយមានសរីរាង្គវិញ្ញាណដូចជា ពុក (អង់តែន) ភ្នែក និងជីវ្ហាវិញ្ញាណ។'
+      },
+      {
+        id: 'n24',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឥតឆ្អឹងកង',
+        question: 'បើប្រៀបធៀបជាមួយសត្វឆ្អឹងកង តើលក្ខណៈណាមួយជារបស់ប្រព័ន្ធប្រសាទសត្វឥតឆ្អឹងកង?',
+        options: [
+          'មានអឌ្ឍគោលខួរ និងខួរតូចទំហំធំ',
+          'មានសរីរាង្គវិញ្ញាណច្រើន និងខួរក្បាលស្មុគស្មាញ',
+          'ខួរក្បាលមានទំហំតូច សាមញ្ញ និងគ្មានអឌ្ឍគោលខួរ និងខួរតូច',
+          'មានសរសៃប្រសាទឆ្អឹងខ្នង ៣១គូ'
+        ],
+        correctIndex: 2,
+        explanation: 'ប្រព័ន្ធប្រសាទសត្វឥតឆ្អឹងកងមានសរីរាង្គវិញ្ញាណតិច ខួរក្បាលមានទំហំតូចនិងសាមញ្ញ ព្រមទាំងគ្មានអឌ្ឍគោលខួរ និងខួរតូចទេ។'
+      },
+      {
+        id: 'n25',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឆ្អឹងកង',
+        question: 'ដូចម្តេចដែលហៅថា «រំញោច»?',
+        options: [
+          'ជាប្រតិកម្មរបស់សារពាង្គកាយដូចជាការលោត ឬការស្រែក',
+          'ជាបម្រែបម្រួលនៃមជ្ឈដ្ឋានជុំវិញសារពាង្គកាយដែលបណ្តាលឱ្យសារពាង្គកាយមានប្រតិកម្ម',
+          'ជាព័ត៌មានប្រសាទដែលដឹកនាំតាមបណ្តោយណឺរ៉ូន',
+          'ជាលំហតូចមួយនៅចន្លោះណឺរ៉ូនពីរ'
+        ],
+        correctIndex: 1,
+        explanation: 'រំញោចជាបម្រែបម្រួលនៃមជ្ឈដ្ឋានជុំវិញសារពាង្គកាយដែលបណ្តាលឱ្យសារពាង្គកាយមានប្រតិកម្ម (ឧ. ការឈឺចាប់ សីតុណ្ហភាព ពន្លឺ សំឡេង)។ ចំណែកប្រតិកម្មតបវិញហៅថា តំណប។'
+      },
+      {
+        id: 'n26',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឆ្អឹងកង',
+        question: 'តើប្រព័ន្ធប្រសាទសត្វឆ្អឹងកងប្រព្រឹត្តទៅក្រោមចលនការមួយអ្វី?',
+        options: [
+          'ប្រព្រឹត្តទៅក្រោមសកម្មភាពនៃអាំងភ្លុចប្រសាទ',
+          'ប្រព្រឹត្តទៅក្រោមសកម្មភាពនៃការចែកកោសិកាមីតូស',
+          'ប្រព្រឹត្តទៅក្រោមសកម្មភាពនៃការរំលាយអាហារ',
+          'ប្រព្រឹត្តទៅក្រោមសកម្មភាពនៃរោមញ័រ'
+        ],
+        correctIndex: 0,
+        explanation: 'ប្រព័ន្ធប្រសាទសត្វឆ្អឹងកងមានចលនការមួយគឺ ប្រព្រឹត្តទៅក្រោមសកម្មភាពនៃអាំងភ្លុចប្រសាទ និងមូលដ្ឋានគ្រឹះ ៣ (មជ្ឈមណ្ឌលប្រសាទ សរសៃប្រសាទនាំព័ត៌មានទៅខួរក្បាល និងសរសៃប្រសាទទទួលបញ្ជាពីខួរក្បាល)។'
+      },
+      {
+        id: 'n27',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទសត្វឆ្អឹងកង',
+        question: 'ក្នុងចំណោមសត្វឆ្អឹងកងទាំង ៥ថ្នាក់ តើថ្នាក់សត្វណាខ្លះដែលមានអឌ្ឍគោលខួរ និងខួរតូចទំហំធំ ព្រមទាំងមានផ្នត់ច្រើន?',
+        options: [
+          'ត្រី និងកង្កែប',
+          'កង្កែប និងល្មូន',
+          'បក្សី និងថនិកសត្វ',
+          'ត្រី និងល្មូន'
+        ],
+        correctIndex: 2,
+        explanation: 'ចំពោះត្រី កង្កែប និងល្មូន អឌ្ឍគោលខួរ និងខួរតូចមានទំហំតូច។ ចំណែកបក្សី និងថនិកសត្វ មានទំហំធំ ព្រមទាំងមានផ្នត់ច្រើនដែលបង្កើនទំហំផ្ទៃខួរក្បាល។'
+      },
+      {
+        id: 'n28',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'តើអាក់សូនមានលក្ខណៈខុសពីដង់ឌ្រីតយ៉ាងដូចម្តេច?',
+        options: [
+          'អាក់សូនមានចំនួនច្រើនហើយខ្លី ឯដង់ឌ្រីតមានតែមួយហើយវែង',
+          'អាក់សូនមានតែមួយ ធំហើយវែង ឯដង់ឌ្រីតមានចំនួនច្រើន ឆ្មារៗហើយខ្លី',
+          'អាក់សូនផ្ទុកណ្វៃយ៉ូ ឯដង់ឌ្រីតគ្មានណ្វៃយ៉ូ',
+          'អាក់សូនទទួលព័ត៌មានចូលតួកោសិកា ឯដង់ឌ្រីតដឹកនាំចេញ'
+        ],
+        correctIndex: 1,
+        explanation: 'ដង់ឌ្រីតជាសរសៃឆ្មារៗខ្លីៗមានចំនួនច្រើន ចំណែកអាក់សូនមានតែមួយគត់ ធំហើយវែង និងដឹកនាំអាំងភ្លុចប្រសាទពីតួកោសិកាទៅចុងអាក់សូន។'
+      },
+      {
+        id: 'n29',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'តើគេចែកណឺរ៉ូនជាប្រភេទផ្សេងៗដោយផ្អែកទៅលើកត្តា ២យ៉ាងអ្វីខ្លះ?',
+        options: [
+          'ទំហំតួកោសិកា និងពណ៌របស់សារធាតុប្រសាទ',
+          'ភាពពន្លយស៊ីតូប្លាស (ដង់ឌ្រីត) និងតួនាទី',
+          'ចំនួនណ្វៃយ៉ូ និងល្បឿនអាំងភ្លុចប្រសាទ',
+          'ទីតាំងក្នុងខួរធំ និងទីតាំងក្នុងខួរតូច'
+        ],
+        correctIndex: 1,
+        explanation: 'គេចែកណឺរ៉ូនជាប្រភេទផ្សេងៗដោយផ្អែកលើកត្តា ២គឺ ភាពពន្លយស៊ីតូប្លាស (ឯកប៉ូល ទ្វេប៉ូល ពហុប៉ូល) និងតួនាទី (វិញ្ញាណនាំ ចលករ ភ្ជាប់)។'
+      },
+      {
+        id: 'n30',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'តើណឺរ៉ូនវិញ្ញាណនាំជាណឺរ៉ូនប្រភេទណា ហើយមាននាទីអ្វី?',
+        options: [
+          'ណឺរ៉ូនឯកប៉ូល ដឹកនាំព័ត៌មានពីធួលវិញ្ញាណទៅកាន់មជ្ឈមណ្ឌលប្រសាទ',
+          'ណឺរ៉ូនពហុប៉ូល ដឹកនាំព័ត៌មានពីមជ្ឈមណ្ឌលប្រសាទទៅសាច់ដុំ',
+          'ណឺរ៉ូនទ្វេប៉ូល បញ្ជូនព័ត៌មាននៅក្នុងខួរឆ្អឹងខ្នង',
+          'ណឺរ៉ូនពហុប៉ូល ដឹកនាំព័ត៌មានពីធួលវិញ្ញាណទៅក្រពេញ'
+        ],
+        correctIndex: 0,
+        explanation: 'ណឺរ៉ូនវិញ្ញាណនាំជាណឺរ៉ូនឯកប៉ូល (មានពន្លយខ្លីតែមួយបែកចេញពីតួកោសិកា) មាននាទីដឹកនាំព័ត៌មានពីធួលវិញ្ញាណទៅកាន់មជ្ឈមណ្ឌលប្រសាទ។'
+      },
+      {
+        id: 'n31',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'តើណឺរ៉ូនភ្ជាប់ (អន្តរណឺរ៉ូន) ភាគច្រើនជាណឺរ៉ូនប្រភេទណា ហើយស្ថិតនៅទីតាំងណា?',
+        options: [
+          'ជាណឺរ៉ូនឯកប៉ូល ស្ថិតនៅលើស្បែក',
+          'ជាណឺរ៉ូនទ្វេប៉ូល ស្ថិតនៅចន្លោះរវាងណឺរ៉ូនវិញ្ញាណនាំ និងណឺរ៉ូនចលករ',
+          'ជាណឺរ៉ូនពហុប៉ូល ស្ថិតនៅជាប់សាច់ដុំដៃ',
+          'ជាណឺរ៉ូនឯកប៉ូល ស្ថិតនៅក្នុងក្រពេញអង់ដូគ្រីន'
+        ],
+        correctIndex: 1,
+        explanation: 'ណឺរ៉ូនភ្ជាប់ភាគច្រើនជាណឺរ៉ូនទ្វេប៉ូល ស្ថិតនៅចន្លោះណឺរ៉ូនវិញ្ញាណនាំ និងណឺរ៉ូនចលករ មាននាទីបញ្ជូនបន្តព័ត៌មានរវាងណឺរ៉ូនទាំងពីរ។'
+      },
+      {
+        id: 'n32',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'បើប្រៀបធៀបណឺរ៉ូនវិញ្ញាណនាំ និងណឺរ៉ូនចលករ តើតួកោសិការបស់ណឺរ៉ូនចលករស្ថិតនៅឯណា?',
+        options: [
+          'ស្ថិតនៅតាមបណ្តោយសរសៃប្រសាទខាងក្រៅ',
+          'ស្ថិតនៅខាងចុងម្ខាងនៃណឺរ៉ូនដែលកប់នៅក្នុងខួរក្បាល ឬខួរឆ្អឹងខ្នង',
+          'ស្ថិតនៅក្នុងធួលវិញ្ញាណនៃស្បែក',
+          'ស្ថិតនៅក្នុងស៊ីណាប់'
+        ],
+        correctIndex: 1,
+        explanation: 'តួកោសិការបស់ណឺរ៉ូនវិញ្ញាណនាំស្ថិតនៅតាមបណ្តោយសរសៃប្រសាទ ចំណែកតួកោសិកានៃណឺរ៉ូនចលករស្ថិតនៅខាងចុងម្ខាងនៃណឺរ៉ូនដែលកប់នៅក្នុងខួរក្បាល ឬខួរឆ្អឹងខ្នង។'
+      },
+      {
+        id: 'n33',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ណឺរ៉ូន និងស៊ីណាប់',
+        question: 'ប្រសិនបើស៊ីណាប់ជាច្រើនត្រូវរាំងស្ទះមិនឱ្យសារធាតុគីមីឆ្លងកាត់បាន តើនឹងមានបញ្ហាអ្វីកើតឡើង?',
+        options: [
+          'អាំងភ្លុចប្រសាទធ្វើដំណើរកាន់តែលឿនជាងមុន',
+          'ខួរក្បាលមិនអាចបកស្រាយអាំងភ្លុចប្រសាទ មិនអាចដឹងពីមជ្ឈដ្ឋានខាងក្រៅ និងមិនអាចបញ្ជាចលនារាងកាយបានឡើយ',
+          'មានតែចលនារ៉េផ្លិចប៉ុណ្ណោះដែលឈប់ដំណើរការ',
+          'តួកោសិកាបង្កើនការផលិតអរម៉ូនជំនួស'
+        ],
+        correctIndex: 1,
+        explanation: 'បើស៊ីណាប់រាំងស្ទះ ណឺរ៉ូនបញ្ជូនសារមិនអាចភ្ញោចអាំងភ្លុចប្រសាទថ្មីបានទេ ហេតុនេះខួរក្បាលមិនអាចបកប្រែព័ត៌មាន ហើយយើងមិនអាចធ្វើចលនា គិត ដឹងឈឺចាប់ ក្លិន ឬរសជាតិបានឡើយ។'
+      },
+      {
+        id: 'n34',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ខួរក្បាល និងខួរឆ្អឹងខ្នង',
+        question: 'តើទឹកខួរស្ថិតនៅត្រង់ណា ហើយមាននាទីអ្វីខ្លះ?',
+        options: [
+          'នៅខាងក្រៅឆ្អឹងលលាដ៏ក្បាល មាននាទីបង្កើតកោសិកាឈាមក្រហម',
+          'នៅចន្លោះស្រទាប់ស្រោមខួរ មាននាទីទាញយកសារធាតុចិញ្ចឹម/អុកស៊ីសែនពីឈាមមកចិញ្ចឹមកោសិកាប្រសាទ និងការពារខួរក្បាលពីការប៉ះទង្គិច',
+          'នៅក្នុងសាច់ដុំឆន្ទៈ មាននាទីជួយឱ្យសាច់ដុំកន្ត្រាក់',
+          'នៅក្នុងស៊ីណាប់ មាននាទីចម្លងអាំងភ្លុចប្រសាទ'
+        ],
+        correctIndex: 1,
+        explanation: 'ទឹកខួរស្ថិតនៅស្រទាប់កណ្តាលនៃស្រោមខួរ មាននាទីទាញយកអុកស៊ីសែន គ្លុយកូស គោលិកាស និងអរម៉ូនពីឈាមទៅចិញ្ចឹមកោសិកាប្រសាទ ព្រមទាំងជាកំណល់ការពារការប៉ះទង្គិច។'
+      },
+      {
+        id: 'n35',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ខួរក្បាល និងខួរឆ្អឹងខ្នង',
+        question: 'ខួរធំត្រូវបានចែកជាអឌ្ឍគោលខួរស្តាំ និងឆ្វេងដោយចង្អូរជ្រៅមួយ។ តើអឌ្ឍគោលខួរទាំងពីរមានទំនាក់ទំនងគ្នាឆ្លងកាត់តាមអ្វី?',
+        options: [
+          'ទឹកខួរ',
+          'បាច់ប្រសាទ',
+          'ខួរកញ្ចឹងក',
+          'សរសៃប្រសាទឆ្អឹងខ្នង'
+        ],
+        correctIndex: 1,
+        explanation: 'អឌ្ឍគោលខួរស្តាំ និងអឌ្ឍគោលខួរឆ្វេងមានទំនាក់ទំនងជាមួយគ្នាឆ្លងកាត់តាមបាច់ប្រសាទ ហើយផ្នត់ជ្រៅៗចែកអឌ្ឍគោលខួរនីមួយៗជាកំពកបួន។'
+      },
+      {
+        id: 'n36',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ខួរក្បាល និងខួរឆ្អឹងខ្នង',
+        question: 'តើតាឡាមុសមាននាទីសំខាន់ដូចម្តេចនៅក្នុងខួរក្បាល?',
+        options: [
+          'ត្រួតពិនិត្យចង្វាក់បេះដូង និងដង្ហើម',
+          'ជាស្ថានីយបញ្ជូនបន្ត ចាប់យកអាំងភ្លុចប្រសាទពីណឺរ៉ូនវិញ្ញាណនាំបញ្ជូនទៅសំបកខួរ និងទប់ស្កាត់កុំឱ្យរំភើបខ្លាំងពេក',
+          'រក្សាតុល្យភាពសារពាង្គកាយពេលដើរ',
+          'ភ្ញោចក្រពេញអ៊ីប៉ូភីសឱ្យផលិតអរម៉ូន'
+        ],
+        correctIndex: 1,
+        explanation: 'តាឡាមុសជាស្ថានីយបញ្ជូនបន្ត មាននាទីចាប់យកអាំងភ្លុចប្រសាទពីណឺរ៉ូនវិញ្ញាណនាំបញ្ជូនទៅកាន់ផ្នែកត្រឹមត្រូវនៃសំបកខួរ និងជ្រើសរើសព័ត៌មានដើម្បីទប់ស្កាត់កុំឱ្យរំភើបខ្លាំងពេក។'
+      },
+      {
+        id: 'n37',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ខួរក្បាល និងខួរឆ្អឹងខ្នង',
+        question: 'នៅពេលមនុស្សស្រវឹងខ្លាំងមានដំណើរទ្រេតទ្រោត និងដៃចាប់កាន់វត្ថុញ័រៗ។ តើលក្ខណៈនេះបណ្តាលមកពីផ្នែកណានៃខួរក្បាលបាត់បង់នាទី?',
+        options: [
+          'ខួរតូច',
+          'ខួរកញ្ចឹងក',
+          'អ៊ីប៉ូតាឡាមុស',
+          'តាឡាមុស'
+        ],
+        correctIndex: 0,
+        explanation: 'ពេលស្រវឹងខ្លាំង ខួរតូចបាត់បង់នាទីត្រួតពិនិត្យចលនាឆន្ទៈ និងតំហែរក្សាតុល្យភាព ដូច្នេះវាមិនអាចកែលំអ និងសម្របសម្រួលចលនាសាច់ដុំបានទេ ធ្វើឱ្យដើរទ្រេតទ្រោត និងដៃញ័រ។'
+      },
+      {
+        id: 'n38',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទស្វ័យប្រវត្តិ និងឥទ្ធិពលសារធាតុ',
+        question: 'តើប្រព័ន្ធប្រសាទសូម៉ាទិច និងប្រព័ន្ធប្រសាទស្វ័យប្រវត្តិមានសកម្មភាពខុសគ្នាដូចម្តេច?',
+        options: [
+          'សូម៉ាទិចភ្ជាប់ទៅសាច់ដុំរលីង ឯស្វ័យប្រវត្តិភ្ជាប់ទៅសាច់ដុំឆន្ទៈ',
+          'សូម៉ាទិចភ្ជាប់ទៅសាច់ដុំឆ្នូត/ឆន្ទៈ (ការរត់ ការសរសេរ) ឯស្វ័យប្រវត្តិភ្ជាប់ទៅសាច់ដុំរលីង និងសាច់ដុំបេះដូង',
+          'សូម៉ាទិចធ្វើការពេលដេក ឯស្វ័យប្រវត្តិធ្វើការតែពេលរត់',
+          'ទាំងពីរភ្ជាប់ទៅតែសាច់ដុំបេះដូងដូចគ្នា'
+        ],
+        correctIndex: 1,
+        explanation: 'ប្រព័ន្ធប្រសាទសូម៉ាទិចភ្ជាប់មជ្ឈមណ្ឌលប្រសាទទៅសាច់ដុំឆ្នូត ឬសាច់ដុំឆន្ទៈ (ការរត់ ការសរសេរ) ចំណែកប្រព័ន្ធប្រសាទស្វ័យប្រវត្តិភ្ជាប់ទៅសាច់ដុំរលីង និងសាច់ដុំបេះដូង។'
+      },
+      {
+        id: 'n39',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទស្វ័យប្រវត្តិ និងឥទ្ធិពលសារធាតុ',
+        question: 'តើទម្រង់អ្វីខ្លះដែលចូលរួមក្នុងលំនាំរ៉េផ្លិច?',
+        options: [
+          'ខួរធំ តាឡាមុស និងខួរតូច',
+          'ធួលវិញ្ញាណ ណឺរ៉ូនវិញ្ញាណនាំ ណឺរ៉ូនភ្ជាប់ ណឺរ៉ូនចលករ និងសរីរាង្គប្រតិកម្ម',
+          'សរសៃប្រសាទលលាដ៏ក្បាល ១២គូ និងទឹកខួរ',
+          'មានតែណឺរ៉ូនចលករ និងសាច់ដុំប៉ុណ្ណោះ'
+        ],
+        correctIndex: 1,
+        explanation: 'រ៉េផ្លិចជាសកម្មភាពអឆន្ទៈស្វ័យប្រវត្តិ (គ្មានការចូលរួមពីខួរក្បាល) ដែលទាក់ទងនឹងទម្រង់ ៥គឺ ធួលវិញ្ញាណ ណឺរ៉ូនវិញ្ញាណនាំ ណឺរ៉ូនភ្ជាប់ ណឺរ៉ូនចលករ និងសរីរាង្គប្រតិកម្ម (សាច់ដុំ ឬក្រពេញ)។'
+      },
+      {
+        id: 'n40',
+        topic: 'nervous',
+        lessonLabel: 'ជំពូក៣ • តម្រូវប្រសាទ',
+        subtopic: 'ប្រព័ន្ធប្រសាទស្វ័យប្រវត្តិ និងឥទ្ធិពលសារធាតុ',
+        question: 'តើសារធាតុកាផេអ៊ីន និងនីកូទីនមានឥទ្ធិពលយ៉ាងដូចម្តេចលើប្រព័ន្ធប្រសាទ?',
+        options: [
+          'ពន្យឺតសកម្មភាពមជ្ឈមណ្ឌលប្រសាទ និងបន្ថយចង្វាក់បេះដូង',
+          'កាផេអ៊ីនបង្កើនល្បឿនសកម្មភាពប្រសាទ/ចង្វាក់បេះដូង និងដេកមិនលក់ ឯនីកូទីនបង្កើនអេពីណេព្រីន ចង្វាក់បេះដូង និងសម្ពាធឈាម',
+          'ជួយបង្កើនការចងចាំ និងការពារកោសិកាខួរក្បាល',
+          'មិនមានឥទ្ធិពលលើចង្វាក់បេះដូងទេ'
+        ],
+        correctIndex: 1,
+        explanation: 'កាផេអ៊ីនបង្កើនល្បឿនសកម្មភាពមជ្ឈមណ្ឌលប្រសាទ ចង្វាក់បេះដូង រសាប់រសល់ ដេកមិនលក់ និងភ្ញោចតម្រងនោមផលិតទឹកនោមច្រើន។ នីកូទីនបង្កើនអេពីណេព្រីន ចង្វាក់បេះដូង សម្ពាធឈាម ដង្ហើម និងអាស៊ីតក្រពះ។'
+      },
+
+      // ---------- CHAPTER 5, LESSON 1: ADN ជាទម្រព័ត៌មានសេនេទិច (20 Questions) ----------
+      {
+        id: 'd1',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ការពិសោធន៍ស្វែងរកទម្រសេនេទិច',
+        question: 'តើបាក់តេរីភ្នឺម៉ូកូករូបរាងណាដែលមានស្រោមគ្លុយស៊ីត និងបង្កជំងឺរលាកសួតដល់ថនិកសត្វ?',
+        options: [
+          'បាក់តេរី R',
+          'បាក់តេរី S',
+          'បាក់តេរីទាំង S និង R',
+          'គ្មានប្រភេទណាបង្កជំងឺទេ'
+        ],
+        correctIndex: 1,
+        explanation: 'បាក់តេរីភ្នឺម៉ូកូកមាន ២បែបគឺ រូបរាង S (មានស្រោមគ្លុយស៊ីត បង្កជំងឺរលាកសួត) និងរូបរាង R (គ្មានស្រោមគ្លុយស៊ីត មិនបង្កជំងឺ)។'
+      },
+      {
+        id: 'd2',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ការពិសោធន៍ស្វែងរកទម្រសេនេទិច',
+        question: 'ក្នុងការពិសោធន៍របស់លោកគ្រីភីត ពេលយកបាក់តេរី S ដែលសម្លាប់ដោយកម្ដៅលាយជាមួយបាក់តេរី R មានជីវិត រួចចាក់ចូលកណ្តុរ តើមានលទ្ធផលដូចម្តេច?',
+        options: [
+          'កណ្តុរនៅរស់ធម្មតា ហើយគ្មានបាក់តេរីក្នុងឈាមទេ',
+          'កណ្តុរស្លាប់ដោយជំងឺរលាកសួត ហើយក្នុងឈាមមានបាក់តេរី S មានជីវិត',
+          'កណ្តុរស្លាប់ ហើយក្នុងឈាមមានតែបាក់តេរី R ងាប់',
+          'កណ្តុរនៅរស់ តែបាក់តេរី R ងាប់អស់'
+        ],
+        correctIndex: 1,
+        explanation: 'កណ្តុរស្លាប់ដោយសារជំងឺរលាកសួត ហើយក្នុងឈាមកណ្តុរងាប់នោះមានបាក់តេរី S មានជីវិត ព្រោះបាក់តេរី R បានបំប្លែងជាបាក់តេរី S ដោយសារធាតុបំលែងពីបាក់តេរី S។'
+      },
+      {
+        id: 'd3',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ការពិសោធន៍ស្វែងរកទម្រសេនេទិច',
+        question: 'តើអ្នកវិទ្យាសាស្ត្រក្រុមណាដែលបានទាញយក ADN ពីបាក់តេរី S តាមបច្ចេកទេសគីមីលាយជាមួយបាក់តេរី R ហើយសន្និដ្ឋានថា ADN ជាម៉ូលេគុលបំលែង?',
+        options: [
+          'លោកគ្រីភីត',
+          'លោកអាវីរី ម៉ាកឡេអូដ និងម៉ាកកាទី',
+          'លោកវ៉ាតស៊ុន និងគ្រីក',
+          'លោកម៉ង់ដែល'
+        ],
+        correctIndex: 1,
+        explanation: 'លោកអាវីរី ម៉ាកឡេអូដ និងម៉ាកកាទី បានទាញយក ADN ពីបាក់តេរី S លាយជាមួយបាក់តេរី R ចាក់ឱ្យកណ្តុរ ហើយសន្និដ្ឋានថា ADN របស់បាក់តេរី S ជាម៉ូលេគុលបំលែង និងជាទម្រព័ត៌មានសេនេទិច។'
+      },
+      {
+        id: 'd4',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ការពិសោធន៍ស្វែងរកទម្រសេនេទិច',
+        question: 'ក្នុងការពិសោធន៍របស់លោកហឺស៊ី និងឆាស តើធាតុវិទ្យុសកម្មណាដែលត្រូវបានភ្ជាប់ទៅនឹង ADN របស់វីរុស ហើយត្រូវបានបញ្ជូនចូលទៅក្នុងបាក់តេរី?',
+        options: [
+          'ស្ពាន់ធ័រវិទ្យុសកម្ម ៣៥ (³⁵S)',
+          'ផូស្វ័រវិទ្យុសកម្ម ៣២ (³²P)',
+          'កាបូនវិទ្យុសកម្ម ១៤ (¹⁴C)',
+          'អាសូតវិទ្យុសកម្ម ១៥ (¹⁵N)'
+        ],
+        correctIndex: 1,
+        explanation: 'ហឺស៊ី និងឆាសភ្ជាប់ស្ពាន់ធ័រវិទ្យុសកម្ម ៣៥ នឹងស្រោមប្រូតេអ៊ីន (នៅសល់ក្នុងវីរុស) និងផូស្វ័រវិទ្យុសកម្ម ៣២ នឹង ADN ដែលត្រូវបានបញ្ជូនទាំងអស់ទៅក្នុងបាក់តេរី បញ្ជាក់ថា ADN ជាទម្រព័ត៌មានសេនេទិច។'
+      },
+      {
+        id: 'd5',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'តើនុយក្លេអូទីតមួយរបស់ ADN ផ្សំឡើងពីធាតុបង្កអ្វីខ្លះ?',
+        options: [
+          'អាស៊ីតផូស្វរិច ១ម៉ូលេគុល + ស្ករគ្លុយកូស ១ម៉ូលេគុល + បាសអាសូត ១ម៉ូលេគុល',
+          'អាស៊ីតផូស្វរិច ១ម៉ូលេគុល + ស្ករដេអុកស៊ីរីបូស ១ម៉ូលេគុល + បាសអាសូត ១ម៉ូលេគុល',
+          'អាស៊ីតអាមីនេ ១ម៉ូលេគុល + ស្ករដេអុកស៊ីរីបូស ១ម៉ូលេគុល + បាសអាសូត ១ម៉ូលេគុល',
+          'អាស៊ីតផូស្វរិច ២ម៉ូលេគុល + ស្កររីបូស ១ម៉ូលេគុល + បាសអាសូត ២ម៉ូលេគុល'
+        ],
+        correctIndex: 1,
+        explanation: 'នុយក្លេអូទីតជាឯកតាបង្ករបស់ ADN ផ្សំឡើងពី អាស៊ីតផូស្វរិច (H₃PO₄) ១ម៉ូលេគុល + ស្ករដេអុកស៊ីរីបូស (C₅H₁₀O₄) ១ម៉ូលេគុល + បាសអាសូត (A, T, C, ឬ G) ១ម៉ូលេគុល។'
+      },
+      {
+        id: 'd6',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'តើស្ករដេអុកស៊ីរីបូសរបស់ម៉ូលេគុល ADN មានរូបមន្តគីមីដូចម្តេច?',
+        options: [
+          'C<sub>5</sub>H<sub>10</sub>O<sub>5</sub>',
+          'C<sub>5</sub>H<sub>10</sub>O<sub>4</sub>',
+          'C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>',
+          'H<sub>3</sub>PO<sub>4</sub>'
+        ],
+        correctIndex: 1,
+        explanation: 'ស្ករដេអុកស៊ីរីបូសមានរូបមន្តគីមី C₅H₁₀O₄ ចំណែក H₃PO₄ ជារូបមន្តអាស៊ីតផូស្វរិច។'
+      },
+      {
+        id: 'd7',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'បាសអាសូតចែកចេញជា ២ក្រុម។ តើក្រុមបាសពួរីន (Purine) មានបាសអាសូតប្រភេទណាខ្លះ?',
+        options: [
+          'A និង T',
+          'C និង G',
+          'A និង G',
+          'T និង C'
+        ],
+        correctIndex: 2,
+        explanation: 'ក្រុមបាសពួរីនមានបាសអាសូតប្រភេទ A និង G ចំណែកក្រុមបាសពីរីមីឌីនមានបាសអាសូតប្រភេទ T និង C។'
+      },
+      {
+        id: 'd8',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'ក្នុងម៉ូលេគុល ADN នៃភាវរស់មួយ តើផលបូកភាគរយនៃបាសពួរីន (A + G) និងបាសពីរីមីឌីន (T + C) មានលក្ខណៈដូចម្តេច?',
+        options: [
+          'A + G = 50% និង T + C = 50%',
+          'A + G = 25% និង T + C = 75%',
+          'A + T = 50% និង C + G = 50% ជានិច្ច',
+          'A + G តែងតែធំជាង T + C'
+        ],
+        correctIndex: 0,
+        explanation: 'ក្នុងភាវរស់មួយ ភាគរយនៃបាស A = T និង C = G ដូច្នេះបាសពួរីន A + G = 50% និងបាសពីរីមីឌីន T + C = 50%។'
+      },
+      {
+        id: 'd9',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'តាមគំរូម៉ូលេគុល ADN របស់លោកវ៉ាតស៊ុន និងគ្រីក តើរង្វេលទ្វេនៃម៉ូលេគុល ADN មានអង្កត់ផ្ចិតប្រវែងប៉ុន្មាន?',
+        options: [
+          '0.34 nm',
+          '2 nm',
+          '3.4 nm',
+          '10 nm'
+        ],
+        correctIndex: 1,
+        explanation: 'តាមលោកវ៉ាតស៊ុន និងគ្រីក ម៉ូលេគុល ADN កើតពីច្រវាក់នុយក្លេអូទីតពីរខ្សែស្របគ្នារុំជារង្វេលជុំវិញអ័ក្សមួយ ដែលមានអង្កត់ផ្ចិត 2 nm។'
+      },
+      {
+        id: 'd10',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'នៅក្នុងច្រវាក់នីមួយៗនៃ ADN តើនុយក្លេអូទីតភ្ជាប់គ្នាដោយសម្ព័ន្ធអ្វី និងរវាងធាតុណា?',
+        options: [
+          'សម្ព័ន្ធអ៊ីដ្រូសែន រវាងបាសអាសូត និងបាសអាសូត',
+          'សម្ព័ន្ធកូវ៉ាឡង់ រវាង H<sub>3</sub>PO<sub>4</sub> នៃនុយក្លេអូទីតមួយ ទៅនឹង C<sub>5</sub>H<sub>10</sub>O<sub>4</sub> នៃនុយក្លេអូទីតជាប់គ្នា',
+          'សម្ព័ន្ធកូវ៉ាឡង់ រវាងបាស A និងបាស T',
+          'សម្ព័ន្ធអ៊ីយ៉ុង រវាងស្ករ និងបាសអាសូត'
+        ],
+        correctIndex: 1,
+        explanation: 'ក្នុងច្រវាក់ម្ខាងៗ នុយក្លេអូទីតភ្ជាប់គ្នាដោយសម្ព័ន្ធកូវ៉ាឡង់ (សម្ព័ន្ធគីមី) រវាងអាស៊ីតផូស្វរិច (H₃PO₄) នៃនុយក្លេអូទីតមួយ ទៅនឹងស្ករដេអុកស៊ីរីបូស (C₅H₁₀O₄) នៃនុយក្លេអូទីតជាប់គ្នា។'
+      },
+      {
+        id: 'd11',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'តើច្រវាក់ទាំងពីររបស់ ADN ភ្ជាប់គ្នាដោយសម្ព័ន្ធអ៊ីដ្រូសែនចំនួនប៉ុន្មានរវាងបាសបំពេញគ្នា?',
+        options: [
+          'បាស A បំពេញ T ដោយសម្ព័ន្ធអ៊ីដ្រូសែន ៣ និង C បំពេញ G ដោយសម្ព័ន្ធអ៊ីដ្រូសែន ២',
+          'បាស A បំពេញ T ដោយសម្ព័ន្ធអ៊ីដ្រូសែន ២ និង C បំពេញ G ដោយសម្ព័ន្ធអ៊ីដ្រូសែន ៣',
+          'បាស A-T និង C-G សុទ្ធតែភ្ជាប់ដោយសម្ព័ន្ធអ៊ីដ្រូសែន ២',
+          'បាស A-C និង T-G ភ្ជាប់ដោយសម្ព័ន្ធកូវ៉ាឡង់ ២'
+        ],
+        correctIndex: 1,
+        explanation: 'ច្រវាក់ទាំងពីររបស់ ADN ភ្ជាប់គ្នាដោយសម្ព័ន្ធអ៊ីដ្រូសែនខ្សោយ រវាងបាស A បំពេញបាស T ដោយសម្ព័ន្ធអ៊ីដ្រូសែន ២ និងបាស C បំពេញបាស G ដោយសម្ព័ន្ធអ៊ីដ្រូសែន ៣។'
+      },
+      {
+        id: 'd12',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'តើម៉ូលេគុល ADN នីមួយៗមានភាពខុសគ្នាដោយសារកត្តាអ្វីខ្លះ?',
+        options: [
+          'ប្រភេទស្ករដេអុកស៊ីរីបូស និងអាស៊ីតផូស្វរិច',
+          'តំណលំដាប់នុយក្លេអូទីត (ចំនួន ប្រភេទ និងទីតាំងនុយក្លេអូទីត)',
+          'អង្កត់ផ្ចិតនៃច្រវាក់រង្វេលទ្វេ',
+          'ប្រភេទសម្ព័ន្ធកូវ៉ាឡង់'
+        ],
+        correctIndex: 1,
+        explanation: 'ទោះបីមាននុយក្លេអូទីតតែ ៤ប្រភេទក៏ដោយ ម៉ូលេគុល ADN នីមួយៗខុសគ្នាដោយសារតំណលំដាប់នុយក្លេអូទីត គឺ ចំនួន ប្រភេទ និងទីតាំងនុយក្លេអូទីត។'
+      },
+      {
+        id: 'd13',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'ហេតុអ្វីបានជាច្រវាក់ទាំងពីរនៃម៉ូលេគុល ADN ដែលភ្ជាប់គ្នាដោយសម្ព័ន្ធអ៊ីដ្រូសែនខ្សោយ បែរជាមានលក្ខណៈរឹងមាំ?',
+        options: [
+          'ព្រោះមានស្រោមគ្លុយស៊ីតការពារពីខាងក្រៅ',
+          'ព្រោះម៉ូលេគុល ADN មាននុយក្លេអូទីតពីរាប់ម៉ឺនទៅរាប់លាន ធ្វើឱ្យមានចំនួនសម្ព័ន្ធអ៊ីដ្រូសែនច្រើន',
+          'ព្រោះសម្ព័ន្ធអ៊ីដ្រូសែនរឹងមាំជាងសម្ព័ន្ធកូវ៉ាឡង់',
+          'ព្រោះអង់ស៊ីម ADN ប៉ូលីមេរ៉ាសចងភ្ជាប់វាជាប់ជានិច្ច'
+        ],
+        correctIndex: 1,
+        explanation: 'ទោះសម្ព័ន្ធអ៊ីដ្រូសែនមួយៗខ្សោយក៏ដោយ ម៉ូលេគុល ADN មាននុយក្លេអូទីតពីរាប់ម៉ឺនទៅរាប់លាន ដែលធ្វើឱ្យមានចំនួនសម្ព័ន្ធអ៊ីដ្រូសែនច្រើនជាហេតុធ្វើឱ្យ ADN រឹងមាំ។'
+      },
+      {
+        id: 'd14',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ស្វ័យដំឡើងទ្វេ ADN',
+        question: 'នៅពេលស្វ័យដំឡើងទ្វេ ADN តើសម្ព័ន្ធណាដែលងាយដាច់ជាងគេ? ព្រោះអ្វី?',
+        options: [
+          'សម្ព័ន្ធកូវ៉ាឡង់ ព្រោះវាជាសម្ព័ន្ធខ្សោយ',
+          'សម្ព័ន្ធអ៊ីដ្រូសែន ព្រោះវាជាសម្ព័ន្ធខ្សោយ',
+          'សម្ព័ន្ធប៉ិបទីត ព្រោះវាស្ថិតនៅចន្លោះស្ករ',
+          'សម្ព័ន្ធទាំងពីរដាច់ស្មើគ្នា'
+        ],
+        correctIndex: 1,
+        explanation: 'សម្ព័ន្ធអ៊ីដ្រូសែនជាសម្ព័ន្ធខ្សោយ ដូច្នេះវាងាយដាច់ជាងគេនៅពេល ADN ស្វ័យដំឡើងទ្វេ និងសំយោគ ARNm ដើម្បីញែកច្រវាក់ទាំងពីរចេញពីគ្នា។'
+      },
+      {
+        id: 'd15',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ស្វ័យដំឡើងទ្វេ ADN',
+        question: 'តើធាតុចាំបាច់អ្វីខ្លះដែលត្រូវការសម្រាប់ចលនការស្វ័យដំឡើងទ្វេ ADN?',
+        options: [
+          'អង់ស៊ីម ADN ប៉ូលីមេរ៉ាស, នុយក្លេអូទីត A T C G, និងថាមពល ATP',
+          'អង់ស៊ីមអាមីឡាស, អាស៊ីតអាមីនេ, និងអុកស៊ីសែន',
+          'អង់ស៊ីម ARN ប៉ូលីមេរ៉ាស, នុយក្លេអូទីត A U C G, និងគ្លុយកូស',
+          'ស្រោមប្រូតេអ៊ីន, ផូស្វ័រវិទ្យុសកម្ម, និងទឹក'
+        ],
+        correctIndex: 0,
+        explanation: 'ស្វ័យដំឡើងទ្វេ ADN ត្រូវការធាតុចាំបាច់ ៣គឺ៖ អង់ស៊ីម ADN ប៉ូលីមេរ៉ាស នុយក្លេអូទីតសេរី (A, T, C, G) និងថាមពល ATP (អាដេណូស៊ីនទ្រីផូស្វាត)។'
+      },
+      {
+        id: 'd16',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ស្វ័យដំឡើងទ្វេ ADN',
+        question: 'ហេតុអ្វីបានជាគេថាចលនការស្វ័យដំឡើងទ្វេ ADN ប្រព្រឹត្តទៅតាមរបៀប «ពាក់កណ្តាលរក្សាទុក»?',
+        options: [
+          'ព្រោះបរិមាណ ADN ថយចុះពាក់កណ្តាលក្រោយស្វ័យដំឡើងទ្វេ',
+          'ព្រោះម៉ូលេគុល ADN កូននីមួយៗរក្សាច្រវាក់ម្ខាងជាច្រវាក់ ADN មេ និងច្រវាក់ម្ខាងទៀតជាច្រវាក់កើតថ្មី',
+          'ព្រោះមានតែច្រវាក់ម្ខាងប៉ុណ្ណោះដែលត្រូវបានចម្លង',
+          'ព្រោះនុយក្លេអូទីតពាក់កណ្តាលត្រូវបានបំផ្លាញចោល'
+        ],
+        correctIndex: 1,
+        explanation: 'ម៉ូលេគុល ADN កូននីមួយៗរក្សាច្រវាក់ម្ខាងដែលជាច្រវាក់ ADN មេទាំងស្រុង ឯច្រវាក់ម្ខាងទៀតជាច្រវាក់កើតថ្មីដែលបំពេញតាមគោលការណ៍បំពេញបាស។'
+      },
+      {
+        id: 'd17',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ស្វ័យដំឡើងទ្វេ ADN',
+        question: 'តើស្វ័យដំឡើងទ្វេ ADN ប្រព្រឹត្តទៅនៅឯណា និងនៅពេលណា?',
+        options: [
+          'នៅក្នុងស៊ីតូប្លាស ក្នុងវគ្គប្រូផាស',
+          'នៅក្នុងណ្វៃយ៉ូ ក្នុងវគ្គ S នៃចន្លោះវគ្គ',
+          'នៅក្នុងមីតូកុងទ្រី ក្នុងវគ្គអាណាផាស',
+          'នៅលើភ្នាសកោសិកា ក្នុងវគ្គមេតាផាស'
+        ],
+        correctIndex: 1,
+        explanation: 'ស្វ័យដំឡើងទ្វេ ADN ប្រព្រឹត្តទៅនៅក្នុងណ្វៃយ៉ូរបស់កោសិកា ក្នុងវគ្គ S នៃចន្លោះវគ្គ។'
+      },
+      {
+        id: 'd18',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'បរិមាណ ADN និងមីតូស',
+        question: 'បរិមាណ ADN ក្នុងកោសិកាថ្លើមរបស់មនុស្សមាន 7.3 × 10<sup>-12</sup> g ។ តើនៅក្នុងកោសិកាប្រសាទ និងក្នុងកាម៉ែត មានបរិមាណ ADN ប៉ុន្មានរៀងគ្នា?',
+        options: [
+          'កោសិកាប្រសាទ 7.3 × 10<sup>-12</sup> g និងកាម៉ែត 3.65 × 10<sup>-12</sup> g',
+          'កោសិកាប្រសាទ 3.65 × 10<sup>-12</sup> g និងកាម៉ែត 7.3 × 10<sup>-12</sup> g',
+          'ទាំងពីរមាន 7.3 × 10<sup>-12</sup> g ដូចគ្នា',
+          'កោសិកាប្រសាទ 14.6 × 10<sup>-12</sup> g និងកាម៉ែត 3.65 × 10<sup>-12</sup> g'
+        ],
+        correctIndex: 0,
+        explanation: 'កោសិកាប្រសាទជាកោសិកាលូតលាស់ឌីប្លូអ៊ីត (2n) ដូចកោសិកាថ្លើម មាន ADN 7.3 × 10⁻¹² g។ ចំណែកកាម៉ែតជាកោសិកាបន្តពូជអាប្លូអ៊ីត (n) ឆ្លងកាត់មេយ៉ូស បន្ថយពាក់កណ្តាលនៅសល់ 3.65 × 10⁻¹² g។'
+      },
+      {
+        id: 'd19',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'បរិមាណ ADN និងមីតូស',
+        question: 'នៅក្នុងចលនការមីតូស តើនៅវគ្គណាដែលមានការចែក ADN កូនជាពីរក្រុមស្មើគ្នារសាត់ទៅកាន់ប៉ូលនីមួយៗរបស់កោសិកា?',
+        options: [
+          'វគ្គប្រូផាស',
+          'វគ្គមេតាផាស',
+          'វគ្គអាណាផាស',
+          'វគ្គតេឡូផាស'
+        ],
+        correctIndex: 2,
+        explanation: 'ក្នុងចន្លោះវគ្គ ADN ស្វ័យដំឡើងទ្វេ ហើយនៅវគ្គអាណាផាស មានការចែក ADN កូនជាពីរក្រុមស្មើគ្នារសាត់ទៅកាន់ប៉ូលនីមួយៗ ធ្វើឱ្យកោសិកាកូនទទួលព័ត៌មានសេនេទិចទាំងស្រុងពីកោសិកាមេ។'
+      },
+      {
+        id: 'd20',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ស្វ័យដំឡើងទ្វេ ADN',
+        question: 'តើការស្វ័យដំឡើងទ្វេ ADN ក្នុងអឺការីយ៉ូតខុសពីក្នុងប្រូការីយ៉ូតត្រង់ចំណុចណា?',
+        options: [
+          'អឺការីយ៉ូតចាប់ផ្តើមពីចំណុចតែមួយ និងមានល្បឿនលឿនជាងប្រូការីយ៉ូត',
+          'អឺការីយ៉ូតចាប់ផ្តើមពីចំណុចជាច្រើន (ភ្នែកស្វ័យដំឡើងទ្វេ) ក្នុងល្បឿនប្រហែល 500 ទៅ 5000 គូបាស/នាទី',
+          'ប្រូការីយ៉ូតមិនប្រើអង់ស៊ីម ADN ប៉ូលីមេរ៉ាសទេ',
+          'អឺការីយ៉ូតមិនប្រព្រឹត្តទៅតាមគោលការណ៍បំពេញបាស A-T, C-G ទេ'
+        ],
+        correctIndex: 1,
+        explanation: 'ក្នុងអឺការីយ៉ូត ស្វ័យដំឡើងទ្វេចាប់ផ្តើមពីចំណុចជាច្រើន (ភ្នែកស្វ័យដំឡើងទ្វេ) ក្នុងល្បឿនយឺតប្រហែល 500 ទៅ 5000 គូបាស/នាទី ចំណែកប្រូការីយ៉ូតចាប់ផ្តើមពីចំណុចតែមួយ ល្បឿនប្រហែល 10⁶ គូបាស/នាទី។'
+      },
+      {
+        id: 'd21',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ការពិសោធន៍ស្វែងរកទម្រសេនេទិច',
+        question: 'តាមការពិសោធន៍របស់លោកគ្រីភីត តើគាត់បានអះអាងថាសារធាតុបំលែងរបស់បាក់តេរី S ជាម៉ូលេគុលអ្វីដែរឬទេ?',
+        options: [
+          'គាត់បានអះអាងថាជា ADN ភ្លាមៗ',
+          'គាត់បានអះអាងថាជាប្រូតេអ៊ីន',
+          'គាត់ពុំបានអះអាងថាសារធាតុបំលែងនោះជាអ្វីឡើយ',
+          'គាត់បានអះអាងថាជាស្ករដេអុកស៊ីរីបូស'
+        ],
+        correctIndex: 2,
+        explanation: 'លោកគ្រីភីតសន្និដ្ឋានថាមានសារធាតុថ្មីមួយពីបាក់តេរី S បំប្លែងបាក់តេរី R ជាបាក់តេរី S ប៉ុន្តែគាត់ពុំបានអះអាងថាសារធាតុបំលែងនោះជាអ្វីឡើយ (ក្រោយមកទើបលោកអាវីរីបញ្ជាក់ថាជា ADN)។'
+      },
+      {
+        id: 'd22',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ការពិសោធន៍ស្វែងរកទម្រសេនេទិច',
+        question: 'ក្នុងការពិសោធន៍ទី១ របស់លោកអាវីរី គាត់កិនបំបែកបាក់តេរី S លាយជាមួយពូជបាក់តេរី R ហើយចាក់ចូលខ្លួនកណ្តុរ។ តើលទ្ធផលជាអ្វី?',
+        options: [
+          'កណ្តុររស់ធម្មតា',
+          'កណ្តុរស្លាប់ ព្រោះឈាមរបស់វាមានបាក់តេរី S មានជីវិត',
+          'កណ្តុរស្លាប់ តែគ្មានបាក់តេរីក្នុងឈាមទេ',
+          'កណ្តុររស់ តែមានបាក់តេរី S ក្នុងឈាម'
+        ],
+        correctIndex: 1,
+        explanation: 'ក្នុងការពិសោធន៍ទី១ លោកអាវីរីកិនបំបែកបាក់តេរី S លាយជាមួយបាក់តេរី R ចាក់ចូលកណ្តុរ ហើយកណ្តុរនោះស្លាប់ ព្រោះឈាមរបស់វាមានបាក់តេរី S មានជីវិត។'
+      },
+      {
+        id: 'd23',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ការពិសោធន៍ស្វែងរកទម្រសេនេទិច',
+        question: 'ក្នុងការពិសោធន៍របស់លោកហឺស៊ី និងឆាស តើស្ពាន់ធ័រវិទ្យុសកម្ម ៣៥ (³⁵S) ដែលភ្ជាប់នឹងស្រោមប្រូតេអ៊ីនរបស់វីរុសមានលទ្ធផលដូចម្តេច?',
+        options: [
+          'ត្រូវបានបញ្ជូនទាំងអស់ទៅក្នុងបាក់តេរី',
+          'ស្ទើរតែទាំងអស់នៅសល់ក្នុងវីរុស (មិនចូលទៅក្នុងបាក់តេរីទេ)',
+          'រលាយបាត់អស់ក្នុងទឹក',
+          'បំប្លែងទៅជាផូស្វ័រវិទ្យុសកម្ម ៣២'
+        ],
+        correctIndex: 1,
+        explanation: 'ហឺស៊ី និងឆាសសង្កេតឃើញថា ស្ពាន់ធ័រវិទ្យុសកម្ម ៣៥ ស្ទើរតែទាំងអស់នៅសល់ក្នុងវីរុស ឯផូស្វ័រវិទ្យុសកម្ម ៣២ (ក្នុង ADN) ទាំងអស់ត្រូវបានបញ្ជូនចូលក្នុងបាក់តេរី។'
+      },
+      {
+        id: 'd24',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'ដោយបាសអាសូតរបស់ ADN មាន ៤ប្រភេទ (A, T, C, G) តើនុយក្លេអូទីតរបស់ ADN មានប៉ុន្មានប្រភេទ?',
+        options: [
+          '២ប្រភេទ',
+          '៣ប្រភេទ',
+          '៤ប្រភេទ (A, T, C, G)',
+          '២០ប្រភេទ'
+        ],
+        correctIndex: 2,
+        explanation: 'ដោយបាសអាសូតមាន ៤ប្រភេទ (A, T, C, G) នោះនុយក្លេអូទីតរបស់ ADN ក៏មាន ៤ប្រភេទដែរគឺ នុយក្លេអូទីតប្រភេទ A, T, C និង G។'
+      },
+      {
+        id: 'd25',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'ហេតុអ្វីបានជាគេថា ADN ជាព័ត៌មានសេនេទិច?',
+        options: [
+          'ព្រោះ ADN មានអង្កត់ផ្ចិត 2 nm',
+          'ព្រោះម៉ូលេគុល ADN ផ្ទុកតំណលំដាប់នុយក្លេអូទីត ដែលជាប្លង់សាងសង់លក្ខណៈរបស់សារពាង្គកាយ',
+          'ព្រោះ ADN មានផ្ទុកស្ករដេអុកស៊ីរីបូស និងអាស៊ីតផូស្វរិច',
+          'ព្រោះ ADN ស្ថិតនៅក្នុងស៊ីតូប្លាស'
+        ],
+        correctIndex: 1,
+        explanation: 'ម៉ូលេគុល ADN ផ្ទុកតំណលំដាប់នុយក្លេអូទីត ដែលតំណលំដាប់នេះជាព័ត៌មានសេនេទិច ជាប្លង់សាងសង់លក្ខណៈរបស់សារពាង្គកាយ។'
+      },
+      {
+        id: 'd26',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ទម្រង់ម៉ូលេគុល ADN',
+        question: 'តើបាសអាសូតប្រភេទណាខ្លះដែលស្ថិតក្នុងក្រុមបាសពីរីមីឌីន (Pyrimidine)?',
+        options: [
+          'A និង G',
+          'T និង C',
+          'A និង T',
+          'G និង C'
+        ],
+        correctIndex: 1,
+        explanation: 'បាសអាសូតមាន ២ក្រុមគឺ ក្រុមបាសពួរីន (A និង G) និងក្រុមបាសពីរីមីឌីន (T និង C)។'
+      },
+      {
+        id: 'd27',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'បរិមាណ ADN និងមីតូស',
+        question: 'តើលក្ខណៈណាមួយខាងក្រោមត្រឹមត្រូវអំពីបរិមាណ ADN ក្នុងកោសិកា?',
+        options: [
+          'គ្រប់ប្រភេទភាវរស់ទាំងអស់មានបរិមាណ ADN ស្មើគ្នា',
+          'ឯកត្តៈក្នុងប្រភេទតែមួយមានបរិមាណ ADN ថេរជានិច្ច ប៉ុន្តែប្រែប្រួលពីប្រភេទមួយទៅប្រភេទមួយទៀត',
+          'កោសិកាបន្តពូជមានបរិមាណ ADN ច្រើនជាងកោសិកាលូតលាស់ ២ដង',
+          'ឯកត្តៈក្នុងប្រភេទតែមួយមានតំណលំដាប់នុយក្លេអូទីតដូចគ្នាទាំងស្រុង'
+        ],
+        correctIndex: 1,
+        explanation: 'ឯកត្តៈក្នុងប្រភេទតែមួយមានបរិមាណ ADN ថេរជានិច្ច (ព្រោះចំនួនក្រូម៉ូសូមថេរ) ប៉ុន្តែបរិមាណ ADN ប្រែប្រួលពីប្រភេទមួយទៅប្រភេទមួយ និងថយពាក់កណ្តាលក្នុងកោសិកាបន្តពូជ។'
+      },
+      {
+        id: 'd28',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ស្វ័យដំឡើងទ្វេ ADN',
+        question: 'ក្រោយស្វ័យដំឡើងទ្វេ ADN ហើយ ហេតុអ្វីបានជាម៉ូលេគុល ADN កូនទាំងពីរដូចគ្នាបេះបិទទៅនឹងម៉ូលេគុល ADN មេ?',
+        options: [
+          'ព្រោះ ADN មេបំបែកជាពីរកំណាត់ស្មើគ្នាតាមបណ្តោយ',
+          'ព្រោះច្រវាក់ទាំងពីរនៃ ADN មេមាននាទីជាពុម្ពគំរូ ហើយនុយក្លេអូទីតសេរីបំពេញតាមគោលការណ៍ A-T និង C-G',
+          'ព្រោះអង់ស៊ីម ADN ប៉ូលីមេរ៉ាសបង្កើតច្រវាក់ថ្មីទាំងពីរដោយឯកឯង',
+          'ព្រោះសម្ព័ន្ធកូវ៉ាឡង់ផ្តាច់ចេញពីគ្នាទាំងស្រុង'
+        ],
+        correctIndex: 1,
+        explanation: 'ពេលស្វ័យដំឡើងទ្វេ ច្រវាក់ទាំងពីរនៃ ADN មេធ្វើជាពុម្ពគំរូ ហើយនុយក្លេអូទីតសេរីរត់ទៅបំពេញតាមគោលការណ៍បំពេញបាស A-T, C-G ធ្វើឱ្យ ADN កូនទាំងពីរដូចបេះបិទនឹង ADN មេ។'
+      },
+      {
+        id: 'd29',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'បរិមាណ ADN និងមីតូស',
+        question: 'ហេតុអ្វីបានជាគ្រប់កោសិកាលូតលាស់ទាំងអស់នៃសារពាង្គកាយមួយមានព័ត៌មានសេនេទិចដូចគ្នា?',
+        options: [
+          'ព្រោះកោសិកាទាំងអស់បានមកពីស៊ីកូតចែកខ្លួនតាមមីតូស ដែលរ៉ាប់រងកំណើនកោសិកា និងរក្សាព័ត៌មានសេនេទិចឱ្យនៅដដែល',
+          'ព្រោះកោសិកាទាំងអស់ឆ្លងកាត់ចលនការមេយ៉ូស',
+          'ព្រោះបរិមាណ ADN កើនឡើងទ្វេដងរាល់ពេលចែកកោសិកា',
+          'ព្រោះកោសិកាទាំងអស់មានតែក្រូម៉ូសូម n'
+        ],
+        correctIndex: 0,
+        explanation: 'កោសិកាទាំងអស់នៃសារពាង្គកាយជាលទ្ធផលបានមកពីស៊ីកូតចែកខ្លួនតាមមីតូស ដែលរ៉ាប់រងកំណើនចំនួនកោសិកា និងតំហែរក្សាព័ត៌មានសេនេទិចឱ្យនៅដដែល។'
+      },
+      {
+        id: 'd30',
+        topic: 'dna',
+        lessonLabel: 'ជំពូក៥ • ADN',
+        subtopic: 'ស្វ័យដំឡើងទ្វេ ADN',
+        question: 'តើស្វ័យដំឡើងទ្វេ ADN មាននាទីសំខាន់អ្វីខ្លះ?',
+        options: [
+          'បន្ថយចំនួនក្រូម៉ូសូមពី 2n ទៅ n',
+          'រ៉ាប់រងការដំឡើងទ្វេក្រូម៉ូសូម រក្សាចំនួននិងរូបរាងក្រូម៉ូសូមឱ្យថេរ និងរក្សាព័ត៌មានសេនេទិចពី ADN មេទៅ ADN កូន',
+          'សំយោគអរម៉ូន និងប្រូតេអ៊ីនដោយផ្ទាល់នៅក្នុងស៊ីតូប្លាស',
+          'បំប្លែងបាក់តេរី R ឱ្យទៅជាបាក់តេរី S'
+        ],
+        correctIndex: 1,
+        explanation: 'ស្វ័យដំឡើងទ្វេ ADN មាននាទី ៣សំខាន់គឺ៖ រ៉ាប់រងការដំឡើងទ្វេក្រូម៉ូសូម រក្សាចំនួននិងរូបរាងក្រូម៉ូសូមឱ្យថេរ និងរក្សាព័ត៌មានសេនេទិចពីម៉ូលេគុល ADN មេទៅម៉ូលេគុល ADN កូន។'
+      }
+    ];
+
+    // ==================== APPLICATION STATE ====================
+    const STORAGE_KEY = 'bio12_quiz_history_v1';
+    const SHEET_URL_KEY = 'bio12_sheet_url_v1';
+    // គ្រូអាចដាក់តំណ Web App URL ផ្ទាល់ត្រង់នេះ ប្រសិនបើចង់បង្ហោះឯកសារ HTML ឱ្យសិស្សចូលប្រឡងដោយមិនបាច់កំណត់ម្តងទៀត
+    const DEFAULT_SHEET_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyXsmQ6YutMVlR7iAwkaCxvE6Pf2ZqPRzckNyH3NyZqIlVPv5Q1yjgO3eSXv_wUxOvZQg/exec';
+
+    const APPS_SCRIPT_TEMPLATE = `function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var data = JSON.parse(e.postData.contents);
+
+  // ១. បង្កើតផ្ទាំង "លទ្ធផលប្រឡង" ដោយស្វ័យប្រវត្តិ
+  var resSheet = ss.getSheetByName('លទ្ធផលប្រឡង');
+  if (!resSheet) {
+    resSheet = ss.insertSheet('លទ្ធផលប្រឡង');
+    resSheet.appendRow([
+      'កាលបរិច្ឆេទ', 'កូដវិញ្ញាសា', 'ឈ្មោះសិស្ស', 'ថ្នាក់',
+      'មេរៀន', 'របៀប', 'ពិន្ទុ', 'សំណួរសរុប', 'ភាគរយ (%)',
+      'និទ្ទេស', 'រយៈពេល', 'ចំនួនបំពានវិន័យ', 'កំណត់ត្រាសុវត្ថិភាព'
+    ]);
+    resSheet.getRange(1, 1, 1, 13).setFontWeight('bold').setBackground('#d1fae5');
+  }
+
+  resSheet.appendRow([
+    new Date(),
+    data.examCode || '-',
+    data.studentName || 'មិនបញ្ជាក់',
+    data.studentClass || '-',
+    data.topicLabel || '-',
+    data.modeLabel || '-',
+    data.score,
+    data.total,
+    data.percent,
+    data.grade || '-',
+    data.duration || '-',
+    data.violationCount || 0,
+    data.violationDetails || 'ល្អប្រសើរ'
+  ]);
+
+  // ២. បង្កើតផ្ទាំង "បញ្ជីឈ្មោះសិស្ស" សម្រាប់ផ្ទៀងផ្ទាត់ បានធ្វើ / មិនទាន់ធ្វើ
+  var rosterSheet = ss.getSheetByName('បញ្ជីឈ្មោះសិស្ស');
+  if (!rosterSheet) {
+    rosterSheet = ss.insertSheet('បញ្ជីឈ្មោះសិស្ស');
+    rosterSheet.appendRow(['ល.រ', 'ឈ្មោះសិស្ស', 'ថ្នាក់', 'ស្ថានភាព', 'ពិន្ទុខ្ពស់បំផុត']);
+    rosterSheet.getRange(1, 1, 1, 5).setFontWeight('bold').setBackground('#e0e7ff');
+    rosterSheet.appendRow([1, 'សុខ ដារ៉ា', '១២ក', '=IF(B2="","",IF(COUNTIF(លទ្ធផលប្រឡង!C:C,B2)>0,"✅ បានធ្វើ","⏳ មិនទាន់ធ្វើ"))', '=IF(B2="","",IF(COUNTIF(លទ្ធផលប្រឡង!C:C,B2)>0,MAXIFS(លទ្ធផលប្រឡង!G:G,លទ្ធផលប្រឡង!C:C,B2),"-"))']);
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    const state = {
+      config: {
+        topic: 'all',     // 'all' | 'nervous' | 'dna'
+        mode: 'practice', // 'practice' | 'exam'
+        count: 'all',     // '30' | '60' | 'all'
+        examMinutes: 60,  // 30 | 45 | 60
+        teacherPin: '1234',
+        shuffle: true,
+        studentName: '',
+        studentClass: ''
+      },
+      quiz: {
+        active: false,
+        questions: [],
+        currentIndex: 0,
+        answers: {},      // { [questionId]: selectedOptionIndex }
+        flagged: {},      // { [questionId]: true }
+        timerSeconds: 0,
+        durationLimit: 0, // seconds (for exam mode)
+        elapsedSeconds: 0,
+        intervalId: null,
+        reviewFilter: 'all',
+        examCode: '',
+        violations: [],
+        maxViolations: 3,
+        lastViolationTs: 0,
+        autoSubmittedByViolation: false,
+        reviewUnlocked: true
+      },
+      toastTimeoutId: null,
+      lastSheetPayload: null,
+      chartInstance: null,
+      pendingConfirmCallback: null
+    };
+
+    // ==================== DOM HELPERS ====================
+    const $ = (id) => document.getElementById(id);
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveHistoryEntry(entry) {
+      try {
+        const list = getHistory();
+        list.unshift(entry);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 8)));
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function clearHistory() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {
+        // Ignore
+      }
+      renderHistory();
+    }
+
+    // ==================== GOOGLE SHEET SYNC HELPERS ====================
+    function getSheetUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qUrl = params.get('sheet');
+        if (qUrl && qUrl.startsWith('https://')) return qUrl.trim();
+        const saved = localStorage.getItem(SHEET_URL_KEY);
+        if (saved && saved.startsWith('https://')) return saved.trim();
+      } catch (e) {
+        // Ignore storage/URL errors
+      }
+      return DEFAULT_SHEET_SCRIPT_URL;
+    }
+
+    function saveSheetUrl(url) {
+      try {
+        if (url) localStorage.setItem(SHEET_URL_KEY, url);
+        else localStorage.removeItem(SHEET_URL_KEY);
+      } catch (e) {
+        // Ignore
+      }
+      updateSheetStatusUI();
+    }
+
+    function updateSheetStatusUI() {
+      const url = getSheetUrl();
+      const dot = $('sheetStatusDot');
+      const feedback = $('sheetConfigFeedback');
+      const disconnectBtn = $('disconnectSheetBtn');
+      if (url) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        feedback.textContent = 'ស្ថានភាព៖ បានភ្ជាប់ Google Sheet រួចរាល់ (ផ្ញើលទ្ធផលស្វ័យប្រវត្តិ)';
+        feedback.className = 'text-xs font-bold text-emerald-700';
+        disconnectBtn.classList.remove('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-300';
+        feedback.textContent = 'ស្ថានភាព៖ មិនទាន់ភ្ជាប់ Google Sheet ទេ';
+        feedback.className = 'text-xs font-semibold text-slate-500';
+        disconnectBtn.classList.add('hidden');
+      }
+    }
+
+    async function sendResultToGoogleSheet(payload, isTest = false) {
+      const url = getSheetUrl();
+      const box = $('sheetSubmitStatus');
+      const txt = $('sheetSubmitStatusText');
+      const retryBtn = $('retrySheetSyncBtn');
+
+      if (!url) {
+        if (!isTest) box.classList.add('hidden');
+        return;
+      }
+
+      if (!isTest) {
+        box.classList.remove('hidden');
+        box.className = 'mt-4 p-3.5 rounded-xl border border-sky-200 bg-sky-50 text-sky-800 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2';
+        txt.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>កំពុងផ្ញើលទ្ធផលទៅ Google Sheet របស់គ្រូ...</span>';
+        retryBtn.classList.add('hidden');
+        lucide.createIcons();
+      }
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        if (isTest) {
+          $('sheetConfigFeedback').textContent = 'បានផ្ញើទិន្នន័យសាកល្បងរួចរាល់! សូមពិនិត្យមើលក្នុង Google Sheet របស់គ្រូ។';
+          $('sheetConfigFeedback').className = 'text-xs font-bold text-emerald-700';
+        } else {
+          box.className = 'mt-4 p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2';
+          txt.innerHTML = '<i data-lucide="cloud-check" class="w-4 h-4 text-emerald-600"></i><span>បានផ្ញើលទ្ធផលទៅ Google Sheet របស់គ្រូដោយស្វ័យប្រវត្តិរួចរាល់!</span>';
+          retryBtn.classList.add('hidden');
+          lucide.createIcons();
+        }
+      } catch (err) {
+        if (isTest) {
+          $('sheetConfigFeedback').textContent = 'មិនអាចផ្ញើបានទេ សូមពិនិត្យតំណ URL ឬអ៊ីនធឺណិតឡើងវិញ។';
+          $('sheetConfigFeedback').className = 'text-xs font-bold text-rose-600';
+        } else {
+          box.className = 'mt-4 p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2';
+          txt.innerHTML = '<i data-lucide="wifi-off" class="w-4 h-4 text-rose-600"></i><span>មិនអាចផ្ញើទៅ Google Sheet បានទេ (សូមពិនិត្យអ៊ីនធឺណិត)</span>';
+          retryBtn.classList.remove('hidden');
+          lucide.createIcons();
+        }
+      }
+    }
+
+    function copyTextSafe(text, onDone) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onDone).catch(() => fallbackCopy(text, onDone));
+      } else {
+        fallbackCopy(text, onDone);
+      }
+    }
+
+    function fallbackCopy(text, onDone) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {
+        // Ignore
+      }
+      document.body.removeChild(ta);
+      onDone();
+    }
+
+    // ==================== MODAL SYSTEM ====================
+    function showConfirmModal({ title, body, okText = 'យល់ព្រម', danger = false, onConfirm }) {
+      $('confirmTitle').textContent = title;
+      $('confirmBody').textContent = body;
+      const okBtn = $('confirmOkBtn');
+      okBtn.textContent = okText;
+      okBtn.className = danger
+        ? 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold'
+        : 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold';
+      $('confirmIconBox').className = danger
+        ? 'w-10 h-10 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0'
+        : 'w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+
+      state.pendingConfirmCallback = onConfirm;
+      $('confirmModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function hideConfirmModal() {
+      $('confirmModal').classList.add('hidden');
+      state.pendingConfirmCallback = null;
+    }
+
+    // ==================== ANTI-CHEAT & SECURITY ENGINE ====================
+    function generateExamCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'BIO12-';
+      for (let i = 0; i < 4; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    function showSecurityToast(msg) {
+      $('securityToastText').textContent = msg;
+      $('securityToast').classList.remove('hidden');
+      lucide.createIcons();
+      if (state.toastTimeoutId) clearTimeout(state.toastTimeoutId);
+      state.toastTimeoutId = setTimeout(() => {
+        $('securityToast').classList.add('hidden');
+      }, 2800);
+    }
+
+    function setExamSecurityActive(enabled) {
+      const wm = $('examWatermark');
+      const secBadge = $('securityBadge');
+      if (enabled) {
+        document.body.classList.add('exam-locked');
+        secBadge.classList.remove('hidden');
+        secBadge.classList.add('flex');
+        const label = `${state.config.studentName} • ${state.config.studentClass} • ${state.quiz.examCode}`;
+        wm.innerHTML = Array(12).fill(`<div class="text-slate-900 font-extrabold text-sm sm:text-base whitespace-nowrap">${label}</div>`).join('');
+        wm.classList.remove('hidden');
+        updateSecurityBadgeUI();
+      } else {
+        document.body.classList.remove('exam-locked');
+        secBadge.classList.add('hidden');
+        secBadge.classList.remove('flex');
+        wm.classList.add('hidden');
+        wm.innerHTML = '';
+        $('violationModal').classList.add('hidden');
+      }
+    }
+
+    function updateSecurityBadgeUI() {
+      const count = state.quiz.violations.length;
+      const maxV = state.quiz.maxViolations;
+      const badge = $('securityBadge');
+      $('securityBadgeText').textContent = `សុវត្ថិភាព ${count}/${maxV}`;
+      if (count === 0) {
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold';
+      } else if (count < maxV) {
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold';
+      } else {
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-xs font-bold';
+      }
+    }
+
+    function recordViolation(reason) {
+      if (!state.quiz.active || state.config.mode !== 'exam') return;
+      const now = Date.now();
+      if (now - state.quiz.lastViolationTs < 1200) return; // debounce rapid blur+visibilitychange
+      state.quiz.lastViolationTs = now;
+
+      const d = new Date();
+      const timeStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+      state.quiz.violations.push({ time: timeStr, reason });
+      updateSecurityBadgeUI();
+
+      const count = state.quiz.violations.length;
+      const maxV = state.quiz.maxViolations;
+      if (count >= maxV) {
+        state.quiz.autoSubmittedByViolation = true;
+        finishQuiz();
+        showSecurityToast('ប្រឡងត្រូវបានបញ្ចប់ស្វ័យប្រវត្តិដោយសារបំពានវិន័យ ៣ដង!');
+      } else {
+        const left = maxV - count;
+        $('violationModalBody').textContent = `ប្រព័ន្ធបានរកឃើញថាអ្នកបានចាកចេញពីផ្ទាំងប្រឡង (${reason})។ នេះជាការបំពានលើកទី ${count}/${maxV} — ប្រសិនបើបំពាន ${left} ដងទៀត វិញ្ញាសានឹងត្រូវដាក់ពិន្ទុដោយស្វ័យប្រវត្តិ!`;
+        $('violationModal').classList.remove('hidden');
+        lucide.createIcons();
+      }
+    }
+
+    // ==================== VIEW SWITCHING ====================
+    function switchView(viewName) {
+      $('viewHome').classList.add('hidden');
+      $('viewQuiz').classList.add('hidden');
+      $('viewResults').classList.add('hidden');
+
+      if (viewName === 'home') {
+        $('viewHome').classList.remove('hidden');
+        $('headerQuizMeta').classList.add('hidden');
+        $('headerQuizMeta').classList.remove('flex');
+        $('headerHomeBadge').classList.remove('hidden');
+        renderHistory();
+      } else if (viewName === 'quiz') {
+        $('viewQuiz').classList.remove('hidden');
+        $('headerQuizMeta').classList.remove('hidden');
+        $('headerQuizMeta').classList.add('flex');
+        $('headerHomeBadge').classList.add('hidden');
+      } else if (viewName === 'results') {
+        $('viewResults').classList.remove('hidden');
+        $('headerQuizMeta').classList.add('hidden');
+        $('headerQuizMeta').classList.remove('flex');
+        $('headerHomeBadge').classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    // ==================== HOME RENDERING & SETUP ====================
+    function renderHistory() {
+      const list = getHistory();
+      const container = $('historyList');
+      const clearBtn = $('clearHistoryBtn');
+
+      if (!list.length) {
+        clearBtn.classList.add('hidden');
+        container.innerHTML = '<p class="py-4 text-center text-slate-400">មិនទាន់មានប្រវត្តិធ្វើតេស្តនៅឡើយទេ។</p>';
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      container.innerHTML = list.map((item) => {
+        const badgeColor = item.percent >= 75
+          ? 'bg-emerald-100 text-emerald-800'
+          : item.percent >= 50
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-rose-100 text-rose-800';
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-800 truncate">${item.studentLabel}</div>
+              <div class="text-[11px] text-slate-500">${item.topicLabel} • ${item.modeLabel} • ${item.dateStr}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="inline-block px-2 py-0.5 rounded-full font-bold text-xs ${badgeColor}">${item.score}/${item.total} (${item.percent}%)</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateSetupButtons() {
+      document.querySelectorAll('.topic-btn').forEach((btn) => {
+        const selected = btn.dataset.topic === state.config.topic;
+        btn.className = selected
+          ? 'topic-btn text-left p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 transition-all'
+          : 'topic-btn text-left p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition-all';
+      });
+
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        const selected = btn.dataset.mode === state.config.mode;
+        btn.className = selected
+          ? 'mode-btn p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 text-left transition-all'
+          : 'mode-btn p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition-all';
+      });
+
+      document.querySelectorAll('.count-btn').forEach((btn) => {
+        const selected = btn.dataset.count === state.config.count;
+        btn.className = selected
+          ? 'count-btn py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 text-sm font-bold text-emerald-800 transition-all'
+          : 'count-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-sm font-bold text-slate-700 hover:border-slate-300 transition-all';
+      });
+
+      const durBox = $('examDurationBox');
+      const secPanel = $('examSecurityPanel');
+      const shuffleEl = $('shuffleToggle');
+      $('setupErrorMsg').classList.add('hidden');
+
+      if (state.config.mode === 'exam') {
+        durBox.classList.remove('hidden');
+        secPanel.classList.remove('hidden');
+        shuffleEl.checked = true;
+        shuffleEl.disabled = true;
+        $('studentNameLabel').innerHTML = 'ឈ្មោះសិស្ស <span class="text-rose-600">* (ចាំបាច់សម្រាប់ប្រឡង)</span>';
+        $('studentClassLabel').innerHTML = 'ថ្នាក់ <span class="text-rose-600">* (ចាំបាច់សម្រាប់ប្រឡង)</span>';
+      } else {
+        durBox.classList.add('hidden');
+        secPanel.classList.add('hidden');
+        shuffleEl.disabled = false;
+        $('studentNameLabel').textContent = 'ឈ្មោះសិស្ស (ស្រេចចិត្ត)';
+        $('studentClassLabel').textContent = 'ថ្នាក់ (ស្រេចចិត្ត)';
+      }
+
+      document.querySelectorAll('.duration-btn').forEach((btn) => {
+        const selected = parseInt(btn.dataset.minutes, 10) === state.config.examMinutes;
+        btn.className = selected
+          ? 'duration-btn py-1.5 px-2 rounded-lg border-2 border-emerald-600 bg-emerald-50/70 text-xs font-bold text-emerald-800 transition-all'
+          : 'duration-btn py-1.5 px-2 rounded-lg border-2 border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-slate-300 transition-all';
+      });
+    }
+
+    // ==================== START & RUN QUIZ ====================
+    function stopTimer() {
+      if (state.quiz.intervalId) {
+        clearInterval(state.quiz.intervalId);
+        state.quiz.intervalId = null;
+      }
+    }
+
+    function prepareQuestion(q, shuffleOpts) {
+      if (!shuffleOpts) {
+        return { ...q, options: [...q.options] };
+      }
+      const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctIndex }));
+      const shuffled = shuffleArray(indexed);
+      return {
+        ...q,
+        options: shuffled.map((o) => o.text),
+        correctIndex: shuffled.findIndex((o) => o.isCorrect)
+      };
+    }
+
+    function startQuiz(customQuestionList = null) {
+      state.config.studentName = $('studentNameInput').value.trim();
+      state.config.studentClass = $('studentClassInput').value.trim();
+      state.config.teacherPin = ($('teacherPinInput').value.trim() || '1234');
+      state.config.shuffle = state.config.mode === 'exam' ? true : $('shuffleToggle').checked;
+
+      if (state.config.mode === 'exam' && (!state.config.studentName || !state.config.studentClass)) {
+        $('setupErrorText').textContent = 'សូមបញ្ចូល «ឈ្មោះសិស្ស» និង «ថ្នាក់» មុនពេលចាប់ផ្តើមប្រឡង ដើម្បីកត់ត្រាសុវត្ថិភាព និងលទ្ធផល។';
+        $('setupErrorMsg').classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+      $('setupErrorMsg').classList.add('hidden');
+      stopTimer();
+
+      let pool = customQuestionList
+        ? [...customQuestionList]
+        : QUESTION_BANK.filter((q) => state.config.topic === 'all' || q.topic === state.config.topic);
+
+      if (state.config.shuffle) {
+        pool = shuffleArray(pool);
+      }
+
+      if (!customQuestionList && state.config.count !== 'all') {
+        const limit = parseInt(state.config.count, 10);
+        pool = pool.slice(0, Math.min(limit, pool.length));
+      }
+
+      state.quiz.questions = pool.map((q) => prepareQuestion(q, state.config.shuffle));
+      state.quiz.currentIndex = 0;
+      state.quiz.answers = {};
+      state.quiz.flagged = {};
+      state.quiz.active = true;
+      state.quiz.elapsedSeconds = 0;
+      state.quiz.examCode = state.config.mode === 'exam' ? generateExamCode() : '';
+      state.quiz.violations = [];
+      state.quiz.lastViolationTs = 0;
+      state.quiz.autoSubmittedByViolation = false;
+      state.quiz.reviewUnlocked = state.config.mode !== 'exam';
+      document.body.classList.remove('results-locked');
+
+      // Exam mode: configurable duration (default 60 minutes = 3600 seconds)
+      if (state.config.mode === 'exam') {
+        state.quiz.durationLimit = state.config.examMinutes * 60;
+        state.quiz.timerSeconds = state.quiz.durationLimit;
+      } else {
+        state.quiz.durationLimit = 0;
+        state.quiz.timerSeconds = 0;
+      }
+
+      $('quizModePill').textContent = state.config.mode === 'exam' ? `របៀបប្រឡង (${state.config.examMinutes} នាទី)` : 'របៀបហ្វឹកហាត់';
+      $('quizModePill').className = state.config.mode === 'exam'
+        ? 'px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-xs'
+        : 'px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-xs';
+
+      updateTimerUI();
+      state.quiz.intervalId = setInterval(() => {
+        state.quiz.elapsedSeconds += 1;
+        if (state.config.mode === 'exam') {
+          state.quiz.timerSeconds -= 1;
+          updateTimerUI();
+          if (state.quiz.timerSeconds <= 0) {
+            finishQuiz();
+          }
+        } else {
+          state.quiz.timerSeconds += 1;
+          updateTimerUI();
+        }
+      }, 1000);
+
+      setExamSecurityActive(state.config.mode === 'exam');
+      switchView('quiz');
+      renderCurrentQuestion();
+    }
+
+    function updateTimerUI() {
+      const badge = $('timerBadge');
+      $('timerText').textContent = formatTime(state.quiz.timerSeconds);
+      if (state.config.mode === 'exam' && state.quiz.timerSeconds <= 300) {
+        badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-100 text-rose-700 text-xs sm:text-sm font-bold tabular-nums animate-pulse';
+      } else {
+        badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold tabular-nums';
+      }
+    }
+
+    function renderCurrentQuestion() {
+      const q = state.quiz.questions[state.quiz.currentIndex];
+      const total = state.quiz.questions.length;
+      const idx = state.quiz.currentIndex;
+      const answeredCount = Object.keys(state.quiz.answers).length;
+      const userChoice = state.quiz.answers[q.id];
+      const isAnswered = userChoice !== undefined;
+      const isPractice = state.config.mode === 'practice';
+
+      $('qIndexLabel').textContent = idx + 1;
+      $('qTotalLabel').textContent = total;
+      $('answeredCountLabel').textContent = answeredCount;
+      const pct = total > 0 ? Math.round(((idx + 1) / total) * 100) : 0;
+      $('quizProgressBar').style.width = `${pct}%`;
+
+      // Topic badge styling
+      const lessonBadge = $('qLessonBadge');
+      lessonBadge.textContent = q.lessonLabel;
+      lessonBadge.className = q.topic === 'nervous'
+        ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700'
+        : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-50 text-teal-700';
+      $('qSubtopicBadge').textContent = q.subtopic;
+
+      // Flag button state
+      const isFlagged = !!state.quiz.flagged[q.id];
+      const flagBtn = $('flagQuestionBtn');
+      flagBtn.className = isFlagged
+        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-xs font-bold text-amber-700 transition-colors'
+        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 transition-colors';
+      flagBtn.innerHTML = `<i data-lucide="bookmark" class="w-3.5 h-3.5 ${isFlagged ? 'fill-current' : ''}"></i><span>${isFlagged ? 'បានសម្គាល់' : 'សម្គាល់'}</span>`;
+
+      // Question text
+      $('qText').innerHTML = `${idx + 1}. ${q.question}`;
+
+      // Options
+      const optionsContainer = $('optionsContainer');
+      optionsContainer.innerHTML = q.options.map((optText, optIdx) => {
+        let cardStyle = 'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/30 text-slate-800';
+        let letterStyle = 'bg-slate-100 text-slate-700 border-slate-200';
+        let iconHtml = '';
+
+        if (isPractice && isAnswered) {
+          if (optIdx === q.correctIndex) {
+            cardStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500';
+            letterStyle = 'bg-emerald-600 text-white border-emerald-600';
+            iconHtml = '<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>';
+          } else if (optIdx === userChoice && optIdx !== q.correctIndex) {
+            cardStyle = 'border-rose-400 bg-rose-50 text-rose-950';
+            letterStyle = 'bg-rose-600 text-white border-rose-600';
+            iconHtml = '<i data-lucide="x-circle" class="w-5 h-5 text-rose-600 shrink-0"></i>';
+          } else {
+            cardStyle = 'border-slate-100 bg-slate-50/70 text-slate-400';
+            letterStyle = 'bg-slate-100 text-slate-400 border-slate-200';
+          }
+        } else if (!isPractice && userChoice === optIdx) {
+          cardStyle = 'border-emerald-600 bg-emerald-50/80 text-emerald-950 ring-1 ring-emerald-600';
+          letterStyle = 'bg-emerald-600 text-white border-emerald-600';
+        }
+
+        const disabledAttr = (isPractice && isAnswered) ? 'disabled' : '';
+        return `
+          <button type="button" data-opt-idx="${optIdx}" ${disabledAttr}
+            class="option-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 flex items-center justify-between gap-3 ${cardStyle} disabled:cursor-default">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-lg border text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${letterStyle}">
+                ${KHMER_LETTERS[optIdx]}
+              </span>
+              <span class="text-sm sm:text-base font-medium leading-relaxed">${optText}</span>
+            </div>
+            ${iconHtml}
+          </button>
+        `;
+      }).join('');
+
+      // Attach option click listeners
+      optionsContainer.querySelectorAll('button[data-opt-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectOption(parseInt(btn.dataset.optIdx, 10));
+        });
+      });
+
+      // Practice explanation box
+      const expBox = $('practiceExplanation');
+      if (isPractice && isAnswered) {
+        const isCorrect = userChoice === q.correctIndex;
+        expBox.classList.remove('hidden');
+        expBox.className = isCorrect
+          ? 'mt-5 p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 text-sm leading-relaxed'
+          : 'mt-5 p-4 rounded-xl border border-rose-200 bg-rose-50/70 text-sm leading-relaxed';
+        $('practiceFeedbackTitle').innerHTML = isCorrect
+          ? '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i><span class="text-emerald-800">ចម្លើយត្រឹមត្រូវ!</span>'
+          : `<i data-lucide="info" class="w-4 h-4 text-rose-600"></i><span class="text-rose-800">ចម្លើយមិនត្រឹមត្រូវ — ចម្លើយត្រូវគឺ «${KHMER_LETTERS[q.correctIndex]}»</span>`;
+        $('practiceExplanationText').textContent = q.explanation;
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      // Navigation button states
+      $('prevBtn').disabled = idx === 0;
+      $('nextBtn').classList.toggle('hidden', idx === total - 1);
+
+      renderNavigatorGrids();
+      lucide.createIcons();
+    }
+
+    function selectOption(optIdx) {
+      const q = state.quiz.questions[state.quiz.currentIndex];
+      if (state.config.mode === 'practice' && state.quiz.answers[q.id] !== undefined) {
+        return;
+      }
+      state.quiz.answers[q.id] = optIdx;
+      renderCurrentQuestion();
+    }
+
+    function renderNavigatorGrids() {
+      const flaggedTotal = Object.keys(state.quiz.flagged).filter((k) => state.quiz.flagged[k]).length;
+      $('flaggedCountSidebar').textContent = flaggedTotal > 0 ? `សម្គាល់៖ ${flaggedTotal}` : '';
+
+      const buildHtml = () => state.quiz.questions.map((q, i) => {
+        const ans = state.quiz.answers[q.id];
+        const isCurrent = i === state.quiz.currentIndex;
+        const isFlagged = !!state.quiz.flagged[q.id];
+
+        let cls = 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+        if (ans !== undefined) {
+          if (state.config.mode === 'practice') {
+            cls = ans === q.correctIndex
+              ? 'bg-emerald-600 text-white border-emerald-600'
+              : 'bg-rose-500 text-white border-rose-500';
+          } else {
+            cls = 'bg-emerald-600 text-white border-emerald-600';
+          }
+        }
+        const ring = isCurrent
+          ? 'ring-2 ring-slate-900 ring-offset-1'
+          : isFlagged
+            ? 'ring-2 ring-amber-400'
+            : '';
+
+        return `
+          <button type="button" data-nav-idx="${i}" class="h-9 rounded-lg border text-xs font-bold transition-all relative ${cls} ${ring}">
+            ${i + 1}
+            ${isFlagged ? '<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-white"></span>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      const html = buildHtml();
+      $('navigatorGridDesktop').innerHTML = html;
+      $('navigatorGridMobile').innerHTML = html;
+
+      document.querySelectorAll('button[data-nav-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.quiz.currentIndex = parseInt(btn.dataset.navIdx, 10);
+          $('mobileNavModal').classList.add('hidden');
+          renderCurrentQuestion();
+        });
+      });
+    }
+
+    // ==================== FINISH & RESULTS ====================
+    function getGradeInfo(percent) {
+      if (percent >= 85) return { grade: 'និទ្ទេស A • ល្អប្រសើរ', cls: 'bg-emerald-100 text-emerald-800', msg: 'អស្ចារ្យណាស់! អ្នកមានមូលដ្ឋានគ្រឹះជីវវិទ្យាថ្នាក់ទី១២ យ៉ាងរឹងមាំ និងច្បាស់លាស់។' };
+      if (percent >= 75) return { grade: 'និទ្ទេស B • ល្អណាស់', cls: 'bg-teal-100 text-teal-800', msg: 'ល្អណាស់! អ្នកយល់ដឹងមេរៀនបានច្រើន សូមពិនិត្យចំណុចខ្វះខាតបន្តិចបន្តួចដើម្បីឈានដល់កម្រិតកំពូល។' };
+      if (percent >= 65) return { grade: 'និទ្ទេស C • ល្អ', cls: 'bg-sky-100 text-sky-800', msg: 'លទ្ធផលល្អគួរសម! សូមរំលឹកមេរៀនត្រង់ផ្នែកដែលឆ្លើយខុសបន្ថែមទៀត។' };
+      if (percent >= 50) return { grade: 'និទ្ទេស D • មធ្យម', cls: 'bg-amber-100 text-amber-800', msg: 'អ្នកបានជាប់កម្រិតមធ្យមហើយ សូមអានការពន្យល់ខាងក្រោម និងហ្វឹកហាត់សំណួរដែលខុសឡើងវិញ។' };
+      return { grade: 'និទ្ទេស E/F • ត្រូវពង្រឹងបន្ថែម', cls: 'bg-rose-100 text-rose-800', msg: 'កុំបាក់ទឹកចិត្ត! សូមអានការពន្យល់លម្អិតខាងក្រោម ហើយសាកល្បងធ្វើតេស្តម្តងទៀតក្នុងរបៀបហ្វឹកហាត់។' };
+    }
+
+    function finishQuiz() {
+      stopTimer();
+      state.quiz.active = false;
+      setExamSecurityActive(false);
+
+      const total = state.quiz.questions.length;
+      let correct = 0;
+      let wrong = 0;
+      let skipped = 0;
+      const subtopicStats = {};
+
+      state.quiz.questions.forEach((q) => {
+        if (!subtopicStats[q.subtopic]) {
+          subtopicStats[q.subtopic] = { total: 0, correct: 0, topic: q.topic };
+        }
+        subtopicStats[q.subtopic].total += 1;
+
+        const ans = state.quiz.answers[q.id];
+        if (ans === undefined) {
+          skipped += 1;
+        } else if (ans === q.correctIndex) {
+          correct += 1;
+          subtopicStats[q.subtopic].correct += 1;
+        } else {
+          wrong += 1;
+        }
+      });
+
+      const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
+      const gradeInfo = getGradeInfo(percent);
+
+      // Student info line
+      const studentParts = [];
+      if (state.config.studentName) studentParts.push(`សិស្ស៖ ${state.config.studentName}`);
+      if (state.config.studentClass) studentParts.push(`ថ្នាក់៖ ${state.config.studentClass}`);
+      $('resultStudentLine').textContent = studentParts.length ? studentParts.join(' • ') : 'លទ្ធផលសិស្ស ថ្នាក់ទី១២ វិទ្យាសាស្ត្រ';
+
+      $('resultScoreNum').textContent = correct;
+      $('resultTotalNum').textContent = total;
+      $('resultPercentText').textContent = `${percent}%`;
+      $('resultMessage').textContent = gradeInfo.msg;
+      $('resultGradeBadge').textContent = gradeInfo.grade;
+      $('resultGradeBadge').className = `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-bold ${gradeInfo.cls}`;
+      $('resultTimeText').textContent = `រយៈពេល៖ ${formatTime(state.quiz.elapsedSeconds)}`;
+
+      $('statCorrect').textContent = correct;
+      $('statWrong').textContent = wrong;
+      $('statSkipped').textContent = skipped;
+
+      // Exam code badge & Integrity Report
+      const isExam = state.config.mode === 'exam';
+      if (isExam && state.quiz.examCode) {
+        $('resultExamCodeText').textContent = `កូដវិញ្ញាសា៖ ${state.quiz.examCode}`;
+        $('resultExamCodeBadge').classList.remove('hidden');
+        $('resultExamCodeBadge').classList.add('inline-flex');
+      } else {
+        $('resultExamCodeBadge').classList.add('hidden');
+        $('resultExamCodeBadge').classList.remove('inline-flex');
+      }
+
+      const integrityBox = $('integrityReportBox');
+      if (isExam) {
+        integrityBox.classList.remove('hidden');
+        const vCount = state.quiz.violations.length;
+        const maxV = state.quiz.maxViolations;
+        if (vCount === 0) {
+          integrityBox.className = 'mt-5 p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 text-xs sm:text-sm space-y-2';
+          $('integrityStatusTitle').innerHTML = '<i data-lucide="shield-check" class="w-4 h-4 text-emerald-700"></i><span class="text-emerald-900">ស្ថានភាពសុវត្ថិភាព៖ ល្អប្រសើរ (គ្មានការចាកចេញពីផ្ទាំងប្រឡង)</span>';
+          $('integrityStrikePill').className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-200 text-emerald-900';
+          $('integrityStrikePill').textContent = `បំពាន 0/${maxV}`;
+          $('integrityLogList').innerHTML = '<div class="text-emerald-800/80">សិស្សបានបំពេញវិញ្ញាសាដោយស្មោះត្រង់ក្នុងផ្ទាំងប្រឡងពេញមួយរយៈពេល។</div>';
+        } else {
+          integrityBox.className = 'mt-5 p-4 rounded-xl border border-rose-200 bg-rose-50/70 text-xs sm:text-sm space-y-2';
+          const autoText = state.quiz.autoSubmittedByViolation ? ' — បញ្ចប់ស្វ័យប្រវត្តិដោយសារបំពានគ្រប់កម្រិត' : '';
+          $('integrityStatusTitle').innerHTML = `<i data-lucide="shield-alert" class="w-4 h-4 text-rose-700"></i><span class="text-rose-900">រកឃើញការបំពានវិន័យប្រឡង${autoText}</span>`;
+          $('integrityStrikePill').className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-200 text-rose-900';
+          $('integrityStrikePill').textContent = `បំពាន ${vCount}/${maxV}`;
+          $('integrityLogList').innerHTML = state.quiz.violations.map((v, i) => `<div>• លើកទី ${i + 1} (${v.time})៖ ${v.reason}</div>`).join('');
+        }
+      } else {
+        integrityBox.classList.add('hidden');
+      }
+
+      // Lock or unlock detailed review based on mode
+      applyReviewLockUI();
+
+      // Retry wrong button (hidden while Exam Mode review is still locked)
+      const missedCount = wrong + skipped;
+      if (missedCount > 0 && state.quiz.reviewUnlocked) {
+        $('retryWrongBtn').classList.remove('hidden');
+        $('wrongCountBtnNum').textContent = missedCount;
+      } else {
+        $('retryWrongBtn').classList.add('hidden');
+      }
+
+      // Save to history
+      const topicMap = { all: 'ទាំងពីរមេរៀន', nervous: 'តម្រូវប្រសាទ', dna: 'ADN' };
+      const now = new Date();
+      const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const topicLabelStr = topicMap[state.config.topic] || 'តេស្តផ្ទាល់ខ្លួន';
+      const modeLabelStr = state.config.mode === 'exam' ? 'ប្រឡង' : 'ហ្វឹកហាត់';
+      saveHistoryEntry({
+        studentLabel: state.config.studentName || 'សិស្សថ្នាក់ទី១២',
+        topicLabel: topicLabelStr,
+        modeLabel: modeLabelStr,
+        score: correct,
+        total,
+        percent,
+        dateStr
+      });
+
+      // Auto-sync result to Teacher's Google Sheet (if configured)
+      state.lastSheetPayload = {
+        examCode: state.quiz.examCode || '-',
+        studentName: state.config.studentName || 'មិនបញ្ជាក់',
+        studentClass: state.config.studentClass || '-',
+        topicLabel: topicLabelStr,
+        modeLabel: modeLabelStr,
+        score: correct,
+        total,
+        percent,
+        grade: gradeInfo.grade,
+        duration: formatTime(state.quiz.elapsedSeconds),
+        violationCount: state.quiz.violations.length,
+        violationDetails: state.quiz.violations.length
+          ? state.quiz.violations.map((v, i) => `${i + 1}) ${v.time} ${v.reason}`).join(' | ')
+          : 'ល្អប្រសើរ'
+      };
+      sendResultToGoogleSheet(state.lastSheetPayload, false);
+
+      // Render Chart.js Doughnut
+      renderResultsChart(correct, wrong, skipped);
+
+      // Render Subtopic Breakdown
+      const subContainer = $('subtopicBreakdown');
+      subContainer.innerHTML = Object.entries(subtopicStats).map(([name, st]) => {
+        const p = st.total > 0 ? Math.round((st.correct / st.total) * 100) : 0;
+        const barColor = p >= 75 ? 'bg-emerald-500' : p >= 50 ? 'bg-amber-500' : 'bg-rose-500';
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs sm:text-sm mb-1">
+              <span class="font-semibold text-slate-700">${name}</span>
+              <span class="font-bold text-slate-900 tabular-nums">${st.correct}/${st.total} (${p}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${barColor} transition-all duration-500" style="width: ${p}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      state.quiz.reviewFilter = 'all';
+      updateReviewFilterUI();
+      renderReviewList();
+
+      switchView('results');
+
+      if (percent >= 75 && typeof confetti === 'function') {
+        confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
+      }
+    }
+
+    function renderResultsChart(correct, wrong, skipped) {
+      if (state.chartInstance) {
+        state.chartInstance.destroy();
+      }
+      const ctx = $('resultsChart').getContext('2d');
+      state.chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['ត្រឹមត្រូវ', 'ឆ្លើយខុស', 'មិនបានឆ្លើយ'],
+          datasets: [{
+            data: [correct, wrong, skipped],
+            backgroundColor: ['#10b981', '#f43f5e', '#cbd5e1'],
+            borderWidth: 0,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                font: { family: "'Kantumruy Pro', 'Noto Sans Khmer', sans-serif", size: 12 },
+                padding: 14,
+                usePointStyle: true
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateReviewFilterUI() {
+      document.querySelectorAll('.review-filter-btn').forEach((btn) => {
+        const active = btn.dataset.filter === state.quiz.reviewFilter;
+        btn.className = active
+          ? 'review-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white'
+          : 'review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+    }
+
+    function applyReviewLockUI() {
+      const locked = !state.quiz.reviewUnlocked;
+      $('reviewLockedOverlay').classList.toggle('hidden', !locked);
+      $('reviewList').classList.toggle('hidden', locked);
+      $('reviewFilterBar').classList.toggle('hidden', locked);
+      $('unlockPinError').classList.add('hidden');
+      $('unlockPinInput').value = '';
+      if (locked) {
+        document.body.classList.add('results-locked');
+      } else {
+        document.body.classList.remove('results-locked');
+      }
+    }
+
+    function renderReviewList() {
+      const filter = state.quiz.reviewFilter;
+      const items = state.quiz.questions.map((q, idx) => ({ q, idx })).filter(({ q }) => {
+        const ans = state.quiz.answers[q.id];
+        if (filter === 'correct') return ans === q.correctIndex;
+        if (filter === 'wrong') return ans !== q.correctIndex;
+        if (filter === 'flagged') return !!state.quiz.flagged[q.id];
+        return true;
+      });
+
+      const container = $('reviewList');
+      if (!items.length) {
+        container.innerHTML = '<div class="py-8 text-center text-sm text-slate-400">គ្មានសំណួរក្នុងប្រភេទនេះទេ។</div>';
+        return;
+      }
+
+      container.innerHTML = items.map(({ q, idx }) => {
+        const ans = state.quiz.answers[q.id];
+        const isCorrect = ans === q.correctIndex;
+        const isSkipped = ans === undefined;
+        const statusBadge = isCorrect
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">ត្រឹមត្រូវ</span>'
+          : isSkipped
+            ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700">មិនបានឆ្លើយ</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">ឆ្លើយខុស</span>';
+
+        return `
+          <div class="p-4 sm:p-5 rounded-xl border ${isCorrect ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200 bg-slate-50/50'} space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-500">${q.lessonLabel} • ${q.subtopic}</span>
+              <div class="flex items-center gap-2">
+                ${state.quiz.flagged[q.id] ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">បានសម្គាល់</span>' : ''}
+                ${statusBadge}
+              </div>
+            </div>
+            <div class="font-bold text-sm sm:text-base text-slate-900">${idx + 1}. ${q.question}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+              ${q.options.map((opt, oi) => {
+                let st = 'bg-white border-slate-200 text-slate-600';
+                if (oi === q.correctIndex) st = 'bg-emerald-50 border-emerald-400 text-emerald-900 font-semibold';
+                else if (oi === ans && oi !== q.correctIndex) st = 'bg-rose-50 border-rose-400 text-rose-900 font-semibold';
+                return `<div class="p-2.5 rounded-lg border ${st}"><span class="font-bold mr-1.5">${KHMER_LETTERS[oi]}.</span>${opt}</div>`;
+              }).join('')}
+            </div>
+            <div class="p-3 rounded-lg bg-white border border-slate-200/80 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              <strong class="text-emerald-700">ការពន្យល់៖</strong> ${q.explanation}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    function initEvents() {
+      // Setup controls
+      document.querySelectorAll('.topic-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.config.topic = btn.dataset.topic;
+          updateSetupButtons();
+        });
+      });
+
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.config.mode = btn.dataset.mode;
+          updateSetupButtons();
+        });
+      });
+
+      document.querySelectorAll('.count-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.config.count = btn.dataset.count;
+          updateSetupButtons();
+        });
+      });
+
+      document.querySelectorAll('.duration-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.config.examMinutes = parseInt(btn.dataset.minutes, 10);
+          updateSetupButtons();
+        });
+      });
+
+      $('startQuizBtn').addEventListener('click', () => startQuiz());
+
+      // Google Sheet Sync Modal Controls
+      $('appsScriptCodeBox').textContent = APPS_SCRIPT_TEMPLATE;
+
+      $('openSheetSyncBtn').addEventListener('click', () => {
+        $('sheetUrlInput').value = getSheetUrl();
+        updateSheetStatusUI();
+        $('sheetSyncModal').classList.remove('hidden');
+        lucide.createIcons();
+      });
+      $('closeSheetSyncBtn').addEventListener('click', () => {
+        $('sheetSyncModal').classList.add('hidden');
+      });
+      $('sheetSyncModal').addEventListener('click', (e) => {
+        if (e.target === $('sheetSyncModal')) $('sheetSyncModal').classList.add('hidden');
+      });
+      $('saveSheetUrlBtn').addEventListener('click', () => {
+        const val = $('sheetUrlInput').value.trim();
+        if (!val) {
+          saveSheetUrl('');
+          return;
+        }
+        if (!val.startsWith('https://')) {
+          $('sheetConfigFeedback').textContent = 'សូមបញ្ចូលតំណត្រឹមត្រូវដែលផ្តើមដោយ https://';
+          $('sheetConfigFeedback').className = 'text-xs font-bold text-rose-600';
+          return;
+        }
+        saveSheetUrl(val);
+      });
+      $('disconnectSheetBtn').addEventListener('click', () => {
+        $('sheetUrlInput').value = '';
+        saveSheetUrl('');
+      });
+      $('testSheetBtn').addEventListener('click', () => {
+        const val = $('sheetUrlInput').value.trim();
+        if (val && val.startsWith('https://')) {
+          saveSheetUrl(val);
+        }
+        if (!getSheetUrl()) {
+          $('sheetConfigFeedback').textContent = 'សូមបញ្ចូលតំណ Google Apps Script Web App URL ជាមុនសិន!';
+          $('sheetConfigFeedback').className = 'text-xs font-bold text-rose-600';
+          return;
+        }
+        sendResultToGoogleSheet({
+          examCode: 'TEST-0001',
+          studentName: 'សិស្សសាកល្បង (Test)',
+          studentClass: '១២ក',
+          topicLabel: 'ទាំងពីរមេរៀន',
+          modeLabel: 'សាកល្បងភ្ជាប់',
+          score: 70,
+          total: 70,
+          percent: 100,
+          grade: 'និទ្ទេស A • ល្អប្រសើរ',
+          duration: '01:00',
+          violationCount: 0,
+          violationDetails: 'សាកល្បងភ្ជាប់ជោគជ័យ'
+        }, true);
+      });
+      $('copyAppsScriptBtn').addEventListener('click', () => {
+        copyTextSafe(APPS_SCRIPT_TEMPLATE, () => {
+          $('copyAppsScriptLabel').textContent = 'បានចម្លងរួចរាល់!';
+          setTimeout(() => {
+            $('copyAppsScriptLabel').textContent = 'ចម្លងកូដ';
+          }, 2000);
+        });
+      });
+      $('retrySheetSyncBtn').addEventListener('click', () => {
+        if (state.lastSheetPayload) {
+          sendResultToGoogleSheet(state.lastSheetPayload, false);
+        }
+      });
+
+      $('clearHistoryBtn').addEventListener('click', () => {
+        showConfirmModal({
+          title: 'លុបប្រវត្តិលទ្ធផល?',
+          body: 'តើអ្នកពិតជាចង់លុបប្រវត្តិពិន្ទុធ្វើតេស្តទាំងអស់មែនទេ?',
+          okText: 'លុបទាំងអស់',
+          danger: true,
+          onConfirm: clearHistory
+        });
+      });
+
+      // Brand Home click
+      $('brandHomeBtn').addEventListener('click', () => {
+        if (state.quiz.active) {
+          showConfirmModal({
+            title: 'ចាកចេញពីការធ្វើតេស្ត?',
+            body: 'លទ្ធផលដែលអ្នកកំពុងធ្វើនឹងមិនត្រូវបានរក្សាទុកទេ។',
+            okText: 'ចាកចេញ',
+            danger: true,
+            onConfirm: () => {
+              stopTimer();
+              state.quiz.active = false;
+              setExamSecurityActive(false);
+              switchView('home');
+            }
+          });
+        } else {
+          switchView('home');
+        }
+      });
+
+      // Quiz controls
+      $('exitQuizBtn').addEventListener('click', () => {
+        showConfirmModal({
+          title: 'ចាកចេញពីការធ្វើតេស្ត?',
+          body: 'តើអ្នកចង់បញ្ឈប់ការធ្វើតេស្តហើយត្រឡប់ទៅទំព័រដើមមែនទេ?',
+          okText: 'ចាកចេញ',
+          danger: true,
+          onConfirm: () => {
+            stopTimer();
+            state.quiz.active = false;
+            setExamSecurityActive(false);
+            switchView('home');
+          }
+        });
+      });
+
+      $('prevBtn').addEventListener('click', () => {
+        if (state.quiz.currentIndex > 0) {
+          state.quiz.currentIndex -= 1;
+          renderCurrentQuestion();
+        }
+      });
+
+      $('nextBtn').addEventListener('click', () => {
+        if (state.quiz.currentIndex < state.quiz.questions.length - 1) {
+          state.quiz.currentIndex += 1;
+          renderCurrentQuestion();
+        }
+      });
+
+      $('flagQuestionBtn').addEventListener('click', () => {
+        const q = state.quiz.questions[state.quiz.currentIndex];
+        state.quiz.flagged[q.id] = !state.quiz.flagged[q.id];
+        renderCurrentQuestion();
+      });
+
+      $('submitQuizBtn').addEventListener('click', () => {
+        const total = state.quiz.questions.length;
+        const answered = Object.keys(state.quiz.answers).length;
+        const remaining = total - answered;
+        const body = remaining > 0
+          ? `អ្នកបានឆ្លើយ ${answered}/${total} សំណួរ (នៅសល់ ${remaining} សំណួរមិនទាន់ឆ្លើយ)។ តើអ្នកចង់បញ្ចប់ និងដាក់ពិន្ទុឥឡូវនេះទេ?`
+          : `អ្នកបានឆ្លើយគ្រប់ ${total} សំណួរហើយ! តើអ្នកចង់បញ្ចប់ និងមើលលទ្ធផលឥឡូវនេះទេ?`;
+
+        showConfirmModal({
+          title: 'បញ្ចប់ការធ្វើតេស្ត?',
+          body,
+          okText: 'ដាក់ពិន្ទុឥឡូវនេះ',
+          danger: false,
+          onConfirm: finishQuiz
+        });
+      });
+
+      // Mobile navigator drawer
+      $('toggleNavDrawerBtn').addEventListener('click', () => {
+        $('mobileNavModal').classList.remove('hidden');
+      });
+      $('closeMobileNavBtn').addEventListener('click', () => {
+        $('mobileNavModal').classList.add('hidden');
+      });
+      $('mobileNavModal').addEventListener('click', (e) => {
+        if (e.target === $('mobileNavModal')) $('mobileNavModal').classList.add('hidden');
+      });
+
+      // Confirm modal
+      $('confirmCancelBtn').addEventListener('click', hideConfirmModal);
+      $('confirmOkBtn').addEventListener('click', () => {
+        const cb = state.pendingConfirmCallback;
+        hideConfirmModal();
+        if (typeof cb === 'function') cb();
+      });
+
+      // Results controls
+      $('retakeQuizBtn').addEventListener('click', () => startQuiz());
+      $('retryWrongBtn').addEventListener('click', () => {
+        const wrongOnes = state.quiz.questions
+          .filter((q) => state.quiz.answers[q.id] !== q.correctIndex)
+          .map((q) => QUESTION_BANK.find((orig) => orig.id === q.id))
+          .filter(Boolean);
+        if (wrongOnes.length) {
+          state.config.mode = 'practice';
+          updateSetupButtons();
+          startQuiz(wrongOnes);
+        }
+      });
+      $('backHomeBtn').addEventListener('click', () => switchView('home'));
+
+      document.querySelectorAll('.review-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.quiz.reviewFilter = btn.dataset.filter;
+          updateReviewFilterUI();
+          renderReviewList();
+        });
+      });
+
+      // Security violation modal acknowledge
+      $('violationAckBtn').addEventListener('click', () => {
+        $('violationModal').classList.add('hidden');
+      });
+
+      // Teacher PIN unlock for Exam Mode answer review
+      const handleUnlockReview = () => {
+        const entered = $('unlockPinInput').value.trim();
+        if (entered === state.config.teacherPin) {
+          state.quiz.reviewUnlocked = true;
+          applyReviewLockUI();
+          renderReviewList();
+          const missed = state.quiz.questions.filter((q) => state.quiz.answers[q.id] !== q.correctIndex).length;
+          if (missed > 0) {
+            $('retryWrongBtn').classList.remove('hidden');
+            $('wrongCountBtnNum').textContent = missed;
+          }
+          lucide.createIcons();
+        } else {
+          $('unlockPinError').classList.remove('hidden');
+        }
+      };
+      $('unlockReviewBtn').addEventListener('click', handleUnlockReview);
+      $('unlockPinInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleUnlockReview();
+      });
+
+      // Anti-cheat: Tab switch & window blur monitor
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.quiz.active && state.config.mode === 'exam') {
+          recordViolation('ប្តូរផ្ទាំងកម្មវិធី ឬបិទអេក្រង់');
+        }
+      });
+      window.addEventListener('blur', () => {
+        if (state.quiz.active && state.config.mode === 'exam') {
+          recordViolation('ចុចចេញក្រៅផ្ទាំងប្រឡង');
+        }
+      });
+
+      // Anti-cheat: Block right-click, copy, cut during Exam Mode
+      document.addEventListener('contextmenu', (e) => {
+        if (state.quiz.active && state.config.mode === 'exam') {
+          e.preventDefault();
+          showSecurityToast('មិនអនុញ្ញាតឱ្យចុចស្តាំក្នុងពេលប្រឡងទេ!');
+        }
+      });
+      ['copy', 'cut'].forEach((evt) => {
+        document.addEventListener(evt, (e) => {
+          if (state.quiz.active && state.config.mode === 'exam') {
+            e.preventDefault();
+            showSecurityToast('មិនអនុញ្ញាតឱ្យចម្លងអត្ថបទក្នុងពេលប្រឡងទេ!');
+          }
+        });
+      });
+
+      // Keyboard navigation & anti-cheat shortcut blocker during active quiz
+      document.addEventListener('keydown', (e) => {
+        if (state.quiz.active && state.config.mode === 'exam') {
+          const key = e.key.toLowerCase();
+          if (
+            ((e.ctrlKey || e.metaKey) && ['c', 'x', 'p', 's', 'u', 'a'].includes(key)) ||
+            e.key === 'F12' ||
+            e.key === 'PrintScreen'
+          ) {
+            e.preventDefault();
+            showSecurityToast('មិនអនុញ្ញាតឱ្យប្រើផ្លូវកាត់ចម្លង ឬព្រីនក្នុងពេលប្រឡងទេ!');
+            return;
+          }
+        }
+        if (!state.quiz.active) return;
+        if (!$('confirmModal').classList.contains('hidden')) return;
+        if (!$('violationModal').classList.contains('hidden')) return;
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+        if (e.key === 'ArrowRight' && state.quiz.currentIndex < state.quiz.questions.length - 1) {
+          state.quiz.currentIndex += 1;
+          renderCurrentQuestion();
+        } else if (e.key === 'ArrowLeft' && state.quiz.currentIndex > 0) {
+          state.quiz.currentIndex -= 1;
+          renderCurrentQuestion();
+        } else if (['1', '2', '3', '4'].includes(e.key)) {
+          selectOption(parseInt(e.key, 10) - 1);
+        }
+      });
+    }
+
+    // ==================== INITIALIZE ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      initEvents();
+      updateSetupButtons();
+      updateSheetStatusUI();
+      renderHistory();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
