@@ -225,7 +225,7 @@
                     <i data-lucide="lightbulb" class="w-4 h-4 text-emerald-600"></i>
                     <span>ហ្វឹកហាត់</span>
                   </div>
-                  <div class="text-xs text-slate-500 mt-1">បង្ហាញចម្លើយ និងពន្យល់ភ្លាមៗ</div>
+                  <div class="text-xs text-slate-500 mt-1">គ្មានកំណត់ម៉ោង បង្ហាញចម្លើយពេលបញ្ចប់</div>
                 </button>
                 <button type="button" data-mode="exam" class="mode-btn p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition-all">
                   <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
@@ -2367,35 +2367,22 @@
       // Question text
       $('qText').innerHTML = `${idx + 1}. ${q.question}`;
 
-      // Options
+      // Options (neutral selection only — never reveal right/wrong until finished)
       const optionsContainer = $('optionsContainer');
       optionsContainer.innerHTML = q.options.map((optText, optIdx) => {
         let cardStyle = 'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/30 text-slate-800';
         let letterStyle = 'bg-slate-100 text-slate-700 border-slate-200';
         let iconHtml = '';
 
-        if (isPractice && isAnswered) {
-          if (optIdx === q.correctIndex) {
-            cardStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500';
-            letterStyle = 'bg-emerald-600 text-white border-emerald-600';
-            iconHtml = '<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>';
-          } else if (optIdx === userChoice && optIdx !== q.correctIndex) {
-            cardStyle = 'border-rose-400 bg-rose-50 text-rose-950';
-            letterStyle = 'bg-rose-600 text-white border-rose-600';
-            iconHtml = '<i data-lucide="x-circle" class="w-5 h-5 text-rose-600 shrink-0"></i>';
-          } else {
-            cardStyle = 'border-slate-100 bg-slate-50/70 text-slate-400';
-            letterStyle = 'bg-slate-100 text-slate-400 border-slate-200';
-          }
-        } else if (!isPractice && userChoice === optIdx) {
+        if (userChoice === optIdx) {
           cardStyle = 'border-emerald-600 bg-emerald-50/80 text-emerald-950 ring-1 ring-emerald-600';
           letterStyle = 'bg-emerald-600 text-white border-emerald-600';
+          iconHtml = '<i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i>';
         }
 
-        const disabledAttr = (isPractice && isAnswered) ? 'disabled' : '';
         return `
-          <button type="button" data-opt-idx="${optIdx}" ${disabledAttr}
-            class="option-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 flex items-center justify-between gap-3 ${cardStyle} disabled:cursor-default">
+          <button type="button" data-opt-idx="${optIdx}"
+            class="option-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 flex items-center justify-between gap-3 ${cardStyle}">
             <div class="flex items-start gap-3">
               <span class="w-7 h-7 rounded-lg border text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${letterStyle}">
                 ${KHMER_LETTERS[optIdx]}
@@ -2414,21 +2401,8 @@
         });
       });
 
-      // Practice explanation box
-      const expBox = $('practiceExplanation');
-      if (isPractice && isAnswered) {
-        const isCorrect = userChoice === q.correctIndex;
-        expBox.classList.remove('hidden');
-        expBox.className = isCorrect
-          ? 'mt-5 p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 text-sm leading-relaxed'
-          : 'mt-5 p-4 rounded-xl border border-rose-200 bg-rose-50/70 text-sm leading-relaxed';
-        $('practiceFeedbackTitle').innerHTML = isCorrect
-          ? '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i><span class="text-emerald-800">ចម្លើយត្រឹមត្រូវ!</span>'
-          : `<i data-lucide="info" class="w-4 h-4 text-rose-600"></i><span class="text-rose-800">ចម្លើយមិនត្រឹមត្រូវ — ចម្លើយត្រូវគឺ «${KHMER_LETTERS[q.correctIndex]}»</span>`;
-        $('practiceExplanationText').textContent = q.explanation;
-      } else {
-        expBox.classList.add('hidden');
-      }
+      // Never show right/wrong or explanation while taking the test (shown only after finishing)
+      $('practiceExplanation').classList.add('hidden');
 
       // Navigation button states
       $('prevBtn').disabled = idx === 0;
@@ -2440,9 +2414,6 @@
 
     function selectOption(optIdx) {
       const q = state.quiz.questions[state.quiz.currentIndex];
-      if (state.config.mode === 'practice' && state.quiz.answers[q.id] !== undefined) {
-        return;
-      }
       state.quiz.answers[q.id] = optIdx;
       renderCurrentQuestion();
     }
@@ -2458,13 +2429,7 @@
 
         let cls = 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
         if (ans !== undefined) {
-          if (state.config.mode === 'practice') {
-            cls = ans === q.correctIndex
-              ? 'bg-emerald-600 text-white border-emerald-600'
-              : 'bg-rose-500 text-white border-rose-500';
-          } else {
-            cls = 'bg-emerald-600 text-white border-emerald-600';
-          }
+          cls = 'bg-emerald-600 text-white border-emerald-600';
         }
         const ring = isCurrent
           ? 'ring-2 ring-slate-900 ring-offset-1'
